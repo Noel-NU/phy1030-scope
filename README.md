@@ -21,11 +21,11 @@ In the Canvas page editor, open the **HTML editor** (`</>`) and paste:
 <p><a href="https://<your-username>.github.io/phy1030-scope/" target="_blank" rel="noopener">Open the virtual oscilloscope bench in a new tab</a></p>
 ```
 
-`?embed=1` hides the page header. Keep the "new tab" link: the instruments are easier to use at full width.
+`?embed=1` hides the page title. The **Set up for** bar stays visible, so students can switch between Power on, Tasks 1–2, Task 3, Task 4, Task 5 and the mystery signal inside Canvas. Each button reloads the bench with that setup and shows a one-line reminder of what to do. Keep the "new tab" link: the instruments are easier to use at full width.
 
 ## Start-up setups (match the script's tasks)
 
-Add these to the address (combine with `&`, e.g. `?embed=1&preset=task4`):
+Students choose these with the **Set up for** bar. You can also link straight to one by adding it to the address (combine with `&`, e.g. `?embed=1&preset=task4`):
 
 | Setup | What it does |
 |---|---|
@@ -34,6 +34,7 @@ Add these to the address (combine with `&`, e.g. `?embed=1&preset=task4`):
 | `preset=task3` | 1 kHz, 100 mVpp, Auto Set already pressed (triggering task). |
 | `preset=task4` | 1 kHz, 10 mVpp, Auto Set pressed. The trace is visibly noisy (scope noise ≈ 1 mV rms). |
 | `preset=task5` | Both generators at 1 kHz, 100 mVpp, outputs on and the 10 MHz reference linked. Gen B starts with an unknown phase offset, so students must use **Adj Phase**. |
+| `noise=20` (or `noiseA=`, `noiseB=`) | Adds that many mV rms of noise to Gen A's (or B's) signal. It combines with a preset, e.g. `?preset=task3&noise=20`. |
 | `preset=mystery` | Hidden-signal challenge: measure frequency and Vpp, then get feedback on agreement with your uncertainty. |
 
 ## What is modelled
@@ -55,6 +56,16 @@ Add these to the address (combine with `&`, e.g. `?embed=1&preset=task4`):
 - **Output** key, off at power-on as on the real instrument.
 - Utility → Output Setup: Load 50 Ω / High Z (switching doubles the displayed values while the output stays the same), Normal/Invert, Adj Phase.
 - Generator B is "shared with another group". Without the 10 MHz reference link, its clock differs by 15 ppm, so a Lissajous figure slowly rotates.
+
+**Add noise to the signal (bench option)**
+- Below the generators, two sliders (0–100 mV rms) add random noise to the Gen A → CH1 and Gen B → CH2 signals. The real 3390 can't do this, so it is presented as a separate bench option. The noise is band-limited to 100 kHz and only present while that generator's output is on.
+- The trigger sees the noise too. On a 200 mVpp, 1 kHz sine (64 averages, Set to 50 %):
+
+| Added noise | DC trigger | Noise Reject |
+|---|---|---|
+| 10 mV rms | 183 mVpp (mostly stable) | 206 mVpp |
+| 20 mV rms | 68 mVpp (mis-triggers, averages away) | 211 mVpp |
+| 40 mV rms | 89 mVpp | 187 mVpp |
 
 **Behaviour checked against the Session 4 script**
 - Task 2: 100 mVpp set on the generator reads 200 mVpp on the scope (50 Ω setting into the 1 MΩ input).

@@ -23,9 +23,13 @@ header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:spac
 header.top h1{font-size:22px;line-height:1.2;margin:0;letter-spacing:-.01em}
 header.top p{margin:4px 0 0;color:var(--muted);font-size:14px;max-width:760px}
 body.embed header.top{display:none}
-.presets{display:flex;flex-wrap:wrap;gap:6px}
-.presets a{font-size:13px;text-decoration:none;color:var(--accent);border:1px solid #c5d3e6;background:#fff;padding:5px 10px;border-radius:999px}
-.presets a:hover,.presets a:focus-visible{background:#e8f0fb}
+.tasks{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 8px}
+.tlab{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#4a5466}
+.tbtns{display:flex;flex-wrap:wrap;gap:6px}
+.tbtns a{font:600 13.5px system-ui,sans-serif;text-decoration:none;color:var(--accent);border:1px solid #c5d3e6;background:#fff;padding:6px 12px;border-radius:999px}
+.tbtns a:hover,.tbtns a:focus-visible{background:#e8f0fb}
+.tbtns a[aria-current="page"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.thint{margin:0 0 12px;font-size:13.5px;color:#2d3442;background:#fff;border-left:4px solid var(--accent);border-radius:8px;padding:8px 12px;box-shadow:0 0 0 1px rgba(20,30,50,.06)}
 .sec-title{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#4a5466;margin:20px 0 8px}
 
 /* scaled fixed-size instruments */
@@ -158,6 +162,13 @@ canvas#scr{width:536px;height:480px;display:block;touch-action:none}
 .link label{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
 .link input{width:18px;height:18px;accent-color:var(--accent)}
 .link span{font-size:13px;color:var(--muted)}
+.link.noise{align-items:center}
+.link.noise strong{font-size:14px}
+.nz{display:grid;grid-template-columns:auto minmax(140px,240px) 92px;gap:6px 10px;align-items:center;font-size:13.5px}
+.nz label{display:flex;align-items:center;gap:6px;font-weight:600;font-size:13.5px}
+.nz .sw{width:10px;height:10px;border-radius:2px;display:inline-block}
+.nz input[type=range]{width:100%;accent-color:var(--accent)}
+.nz output{font:600 13px var(--mono);color:var(--ink);text-align:right}
 
 /* ======================= lower cards ======================= */
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
@@ -210,15 +221,12 @@ dialog .db ul{margin:0 0 6px;padding-left:18px}
       <h1>PHY1030 Virtual Oscilloscope Bench</h1>
       <p>A four-channel oscilloscope laid out like the lab's Tektronix TBS1104, with two waveform generators laid out like the Keithley 3390. Practise the Session 4 tasks before you come to the lab.</p>
     </div>
-    <nav class="presets" aria-label="Start-up setups">
-      <a href="?">Power on</a>
-      <a href="?preset=task1">Task 1–2</a>
-      <a href="?preset=task3">Task 3 trigger</a>
-      <a href="?preset=task4">Task 4 noise</a>
-      <a href="?preset=task5">Task 5 Lissajous</a>
-      <a href="?preset=mystery">Mystery signal</a>
-    </nav>
   </header>
+  <nav class="tasks" aria-label="Choose a task">
+    <span class="tlab">Set up for</span>
+    <div class="tbtns" id="taskBtns"></div>
+  </nav>
+  <p class="thint" id="taskHint" role="status" aria-live="polite"></p>
   <p class="hint-small">Tip: this works best on a laptop or a tablet in landscape. Every knob also has ‹ › buttons.</p>
 
   <!-- =============== OSCILLOSCOPE =============== -->
@@ -304,6 +312,17 @@ dialog .db ul{margin:0 0 6px;padding-left:18px}
     <label><input type="checkbox" id="link10"> 10 MHz reference cable connected (rear panels, Gen A → Gen B)</label>
     <span>Needed for Task 5: without it the two generators' clocks differ slightly and their phase drifts.</span>
   </div>
+  <div class="link noise" role="group" aria-labelledby="noiseH">
+    <div><strong id="noiseH">Add noise to the signal</strong><span style="display:block">Random noise added to each generator's output on its way to the scope. Your lab specialist may set this for an exercise.</span></div>
+    <div class="nz">
+      <label for="nzA"><span class="sw" style="background:var(--ch1)"></span>Gen A → CH1</label>
+      <input type="range" id="nzA" min="0" max="100" step="0.5" value="0">
+      <output id="nzAo" for="nzA">0 mV rms</output>
+      <label for="nzB"><span class="sw" style="background:var(--ch2)"></span>Gen B → CH2</label>
+      <input type="range" id="nzB" min="0" max="100" step="0.5" value="0">
+      <output id="nzBo" for="nzB">0 mV rms</output>
+    </div>
+  </div>
 
   <div class="grid2">
     <section class="card" aria-labelledby="chH">
@@ -343,7 +362,7 @@ dialog .db ul{margin:0 0 6px;padding-left:18px}
       <div><h3>Generator</h3><p>Press <b>Freq</b>, <b>Ampl</b> or <b>Offset</b>, then type a number on the keypad and press a unit softkey, or turn the knob (‹ › choose the digit). <b>Output</b> switches the signal on. <b>Utility → Output Setup</b> sets the load (50 Ω or High Z) and the phase.</p></div>
       <div><h3>Measure</h3><p>Press a measurement slot, then step <b>Source</b> and <b>Type</b>. A value ending in <b>?</b> is unreliable, for example because the trace is clipped off screen.</p></div>
       <div><h3>Cursors</h3><p>In <b>Cursor</b>, set <b>Type</b>. Press <b>Cursor 1</b> or <b>Cursor 2</b> and turn the multipurpose knob (its green light comes on), or drag a cursor on the screen.</p></div>
-      <div><h3>Noise</h3><p>The scope adds about 1 mV rms of noise, as the real one does at its most sensitive settings. You see it with small signals in Task 4.</p></div>
+      <div><h3>Noise</h3><p>The scope adds about 1 mV rms of noise, as the real one does at its most sensitive settings. Use <b>Add noise to the signal</b> below the generators for more. With a lot of noise, a DC trigger misfires; try Trig Menu → Coupling → Noise Reject.</p></div>
     </div>
   </details>
   <div class="sr" id="live" aria-live="polite"></div>
@@ -482,24 +501,35 @@ function scanFirst(f,t0,dt,n,L,rise){
   return null;
 }
 const TRG={dc:0.6,nr:0.3,hdc:0.8,hnr:1.4};
-function trigFn(s){
+/* Added noise (bench option): band-limited (first-order, 100 kHz), rms value set in volts at the scope input.
+   It is part of the signal, so the trigger sees all of it (Noise/HF Reject halve it). */
+const NOISE=[0,0], NOISE_BW=1e5;
+function addedNoiseFn(i,dt,factor){
+  const src=i<2&&!MYS&&GEN[i].out? NOISE[i]:0;
+  const c=S.ch[i]; const sg=(c.coup==='GND'?0:src*Math.abs(kFac(i)))*(factor===undefined?1:factor);
+  if(sg===0) return ()=>0;
+  const a=Math.min(1,2*Math.PI*NOISE_BW*dt), ns=Math.sqrt(a/(2-a));
+  if(a>=1) return ()=>sg*gauss();
+  let e=gauss()*ns; return ()=>{ e+=a*(gauss()-e); return sg*e/ns; };
+}
+function trigFn(s,dt){
   const c=S.trig.coup;
   const sub=(c==='AC'||c==='LF')?dispMean(s):0;
   // the trigger comparator sees less of the ADC/front-end noise than the display does
   const sig=scopeSigma(s)*(c==='NR'||c==='HF'?TRG.nr:TRG.dc);
-  return t=>dispClean(s,t)-sub+sig*gauss();
+  const an=addedNoiseFn(s,dt,(c==='NR'||c==='HF')?0.5:1);
+  return t=>dispClean(s,t)-sub+sig*gauss()+an();
 }
 function findTrigger(dt,t0){
   const s=S.trig.src, L=S.trig.level, rise=S.trig.slope==='rise';
   const h=(S.trig.coup==='NR'?TRG.hnr:TRG.hdc)*vdivE(s);
   const si=sigInfo(s); const P=(si&&si.periodic&&S.ch[s].coup!=='GND')?1/si.f:null;
-  const f=trigFn(s);
   let step=dt, len=4*N;
   if(P&&len*dt<2*P){ step=2.2*P/4000; len=4000; }
-  let tc=scanArm(f,t0,step,len,L,h,rise);
+  let tc=scanArm(trigFn(s,step),t0,step,len,L,h,rise);
   if(tc===null) return null;
   let guard=0;
-  while(step>dt*1.0001&&guard++<6){ const ns=Math.max(dt,step*3/3000); const r=scanFirst(f,tc-2*step,ns,Math.ceil(3*step/ns)+1,L,rise); step=ns; if(r!==null) tc=r; }
+  while(step>dt*1.0001&&guard++<6){ const ns=Math.max(dt,step*3/3000); const r=scanFirst(trigFn(s,ns),tc-2*step,ns,Math.ceil(3*step/ns)+1,L,rise); step=ns; if(r!==null) tc=r; }
   return tc;
 }
 
@@ -518,9 +548,9 @@ function acquireOnce(force){
   if(!trig){ if(S.trig.mode==='normal'&&!force) return 'ready'; tT=t0; }
   const tauL=-5*tdiv+S.hpos;
   for(let i=0;i<NCH;i++){
-    const sig=scopeSigma(i), r=rec[i], vd=vdivE(i), pos=S.ch[i].pos; let cl=false;
+    const sig=scopeSigma(i), an=addedNoiseFn(i,dt), r=rec[i], vd=vdivE(i), pos=S.ch[i].pos; let cl=false;
     for(let k=0;k<N;k++){
-      let y=(dispClean(i,tT+tauL+k*dt)+sig*gauss())/vd+pos;
+      let y=(dispClean(i,tT+tauL+k*dt)+sig*gauss()+an())/vd+pos;
       y=Math.round(y*25)/25;
       if(y>5.12){y=5.12;cl=true;} else if(y<-5.12){y=-5.12;cl=true;}
       r[k]=(y-pos)*vd;
@@ -548,7 +578,7 @@ function rollStep(now){
   let n=Math.floor((now-roll.last)/dt); if(n<=0) return false;
   if(n>N){ n=N; roll.last=now; } else roll.last+=n*dt;
   for(let j=0;j<n;j++){ roll.t+=dt;
-    for(let i=0;i<NCH;i++){ const vd=vdivE(i),pos=S.ch[i].pos; let y=(dispClean(i,roll.t)+scopeSigma(i)*gauss())/vd+pos; y=clamp(Math.round(y*25)/25,-5.12,5.12); roll.buf[i][roll.head]=(y-pos)*vd; }
+    for(let i=0;i<NCH;i++){ const vd=vdivE(i),pos=S.ch[i].pos; let y=(dispClean(i,roll.t)+scopeSigma(i)*gauss()+(i<2&&!MYS&&GEN[i].out&&S.ch[i].coup!=='GND'?NOISE[i]*Math.abs(kFac(i))*gauss():0))/vd+pos; y=clamp(Math.round(y*25)/25,-5.12,5.12); roll.buf[i][roll.head]=(y-pos)*vd; }
     roll.head=(roll.head+1)%N; }
   for(let i=0;i<NCH;i++){ const d=disp[i],b=roll.buf[i]; for(let k=0;k<N;k++) d[k]=b[(roll.head+k)%N]; }
   return true;
@@ -920,7 +950,7 @@ function autoSet(){
   for(let i=0;i<NCH;i++){ const c=S.ch[i]; c.on=on.includes(i); c.coup='DC'; c.inv=false; c.bw=false; }
   const n=on.length;
   on.forEach((i,j)=>{ const si=sigInfo(i), k=Math.abs(kFac(i));
-    const hi=k*si.hi, lo=k*si.lo, pp=hi-lo;
+    const nz=(i<2&&!MYS)?NOISE[i]:0; const hi=k*(si.hi+2.5*nz), lo=k*(si.lo-2.5*nz), pp=hi-lo;
     const pos= n===2?(j===0?2:-2):0;
     const room=n===1?3.4:1.8;
     const need=Math.max(pp/(n===1?5:3.4), Math.max(Math.abs(hi),Math.abs(lo))/room, 1e-12);
@@ -1064,6 +1094,9 @@ function renderGen(g){
 }
 buildGen(0); buildGen(1);
 const linkBox=document.getElementById('link10');
+[['nzA',0],['nzB',1]].forEach(([id,i])=>{ const r=document.getElementById(id), o=document.getElementById(id+'o');
+  const upd=()=>{ NOISE[i]=(+r.value)/1000; o.textContent=`${(+r.value).toFixed(1)} mV rms`; r.setAttribute('aria-valuetext',o.textContent); changed(); };
+  r.addEventListener('input',upd); r._set=v=>{ r.value=v; upd(); }; });
 linkBox.addEventListener('change',()=>{ LINK=linkBox.checked; say(LINK?'10 megahertz reference linked':'Reference cable removed'); });
 function updateCables(){ document.getElementById('cab1').textContent=MYS&&MYS.ch[0]?'← mystery':'← Gen A'; document.getElementById('cab2').textContent=MYS&&MYS.ch[1]?'← mystery':'← Gen B'; }
 
@@ -1137,6 +1170,20 @@ function applyPreset(p){
   else if(p==='task5'){ Object.assign(A,{wave:'sine',f:1000,amp:0.1,off:0,out:true}); Object.assign(B,{wave:'sine',f:1000,amp:0.1,off:0,out:true}); LINK=true; linkBox.checked=true; autoSet(); S.ch[0].pos=0; S.ch[1].pos=0; S.ch[1].vi=S.ch[0].vi; }
 }
 const pre=params.get('preset'); if(pre) applyPreset(pre);
+/* Task selector: works inside a Canvas iframe too (reloads the page with the chosen setup, keeping embed mode). */
+const TASKS=[
+  ['','Power on','Both generators are at their power-on settings with the output off, and the scope is at its default setup. Start from Task 1, step 1.'],
+  ['task1','Tasks 1–2','Gen A is set to 1 kHz, 100 mVpp and 100 mV offset, with the output on. Adjust the scale and position knobs, compare DC and AC coupling, then measure with the cursors and Measure.'],
+  ['task3','Task 3 Trigger','A 1 kHz, 100 mVpp sine, already Auto Set. Move the trigger level outside the waveform, bring it back, press Set to 50%, then try the falling slope.'],
+  ['task4','Task 4 Noise','A 1 kHz, 10 mVpp sine, already Auto Set: the trace is noisy. Move the trigger into the noise, restore it, then use Acquire → Average with 4, 16 and 64 averages.'],
+  ['task5','Task 5 Lissajous','Both generators are on at 1 kHz, 100 mVpp, with the 10 MHz reference linked. Bring them into phase with Gen B: Utility → Output Setup → Adj Phase, then use Display → Format → XY.'],
+  ['mystery','Mystery signal','A hidden signal is connected to CH1. Measure its frequency and peak-to-peak voltage with uncertainties, then check your answer below the generators.'],
+];
+(function(){ const box=document.getElementById('taskBtns'); const cur=pre||'';
+  TASKS.forEach(([k,label,hint])=>{ const a=document.createElement('a'); const q=new URLSearchParams(); if(params.get('embed')==='1') q.set('embed','1'); if(k) q.set('preset',k);
+    a.href='?'+q.toString(); a.textContent=label; if(k===cur){ a.setAttribute('aria-current','page'); document.getElementById('taskHint').textContent=hint; } box.appendChild(a); });
+  if(!TASKS.some(t=>t[0]===cur)) document.getElementById('taskHint').hidden=true; })();
+for(const [k,id] of [['noise','nzA'],['noiseA','nzA'],['noiseB','nzB']]){ const v=parseFloat(params.get(k)); if(isFinite(v)&&v>=0) document.getElementById(id)._set(Math.min(100,v)); }
 renderGen(0); renderGen(1); renderMenu(); updateRun(); refreshKnobs(); updateCables();
 if(pre==='mystery') startMystery('fa');
 if(!pre) setTimeout(()=>toast('Generator output is off: press Output on Gen A'),400);
@@ -1170,7 +1217,7 @@ function frame(ts){
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__bench={TRG,S:()=>S,GEN:()=>GEN,meas,status:()=>status,setLink:v=>{LINK=v;},autoSet,set50};
+window.__bench={TRG,NOISE,S:()=>S,GEN:()=>GEN,meas,status:()=>status,setLink:v=>{LINK=v;},autoSet,set50};
 })();
 </script>
 </body>
