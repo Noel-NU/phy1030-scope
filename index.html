@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PHY1030 Virtual Oscilloscope Bench</title>
+<meta name="description" content="A virtual bench for PHY1030 Session 4: a four-channel digital oscilloscope laid out like the Tektronix TBS1104 and two waveform generators laid out like the Keithley 3390.">
+<style>
+:root{
+  --page:#eef1f5; --card:#fff; --ink:#1b2130; --muted:#5a6375; --line:#d8dde5;
+  --accent:#1d5fae;
+  --ch1:#f4c430; --ch2:#3fc4f2; --ch3:#f06bd0; --ch4:#4cd36f; --math:#b98cff; --trig:#ff9b42;
+  --housing-1:#dfe3e8; --housing-2:#c3c9d1;
+  --mono: ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--page);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.page{max-width:1320px;margin:0 auto;padding:20px 16px 40px}
+body.embed .page{padding:6px 6px 16px}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:14px}
+header.top h1{font-size:22px;line-height:1.2;margin:0;letter-spacing:-.01em}
+header.top p{margin:4px 0 0;color:var(--muted);font-size:14px;max-width:760px}
+body.embed header.top{display:none}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets a{font-size:13px;text-decoration:none;color:var(--accent);border:1px solid #c5d3e6;background:#fff;padding:5px 10px;border-radius:999px}
+.presets a:hover,.presets a:focus-visible{background:#e8f0fb}
+.sec-title{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#4a5466;margin:20px 0 8px}
+
+/* scaled fixed-size instruments */
+.fit{position:relative;width:100%;margin:0 auto}
+.fit > .scaled{position:absolute;left:0;top:0;transform-origin:0 0}
+
+/* ======================= oscilloscope ======================= */
+.inst{width:1290px;height:588px;background:linear-gradient(180deg,var(--housing-1),var(--housing-2));border-radius:20px;padding:12px 18px 16px;
+  box-shadow:0 1px 0 #fff inset,0 -2px 0 rgba(0,0,0,.08) inset,0 14px 34px rgba(20,30,50,.22),0 2px 6px rgba(20,30,50,.15);user-select:none;-webkit-user-select:none}
+.brand{display:flex;justify-content:space-between;align-items:center;height:26px;padding:0 6px;color:#3a4252;font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+.brand b{color:#1b2130;letter-spacing:.18em}
+.body{display:flex;gap:14px;margin-top:6px}
+.bezel{background:linear-gradient(180deg,#2a2f37,#16191e);border-radius:14px;padding:14px;display:flex;gap:8px;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 1px 0 rgba(255,255,255,.4)}
+.lcd{display:flex;width:656px;height:480px;background:#05070a;border-radius:4px;overflow:hidden;box-shadow:0 0 0 2px #0b0d11,0 0 18px rgba(0,0,0,.6) inset}
+canvas#scr{width:536px;height:480px;display:block;touch-action:none}
+.side{width:120px;height:480px;background:#0b0e13;border-left:1px solid #262b34;display:flex;flex-direction:column;font-family:var(--mono)}
+.side-title{height:40px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;letter-spacing:.06em;color:#0a0c10;background:#7d8696;text-transform:uppercase;text-align:center;line-height:1.1;padding:0 4px}
+.mi{height:88px;border-top:1px solid #222731;padding:7px 8px;color:#e9edf3;display:flex;flex-direction:column;justify-content:center;gap:3px;cursor:pointer;position:relative}
+.mi.empty{cursor:default}
+.mi:hover:not(.empty){background:#131925}
+.mi.sel{background:#1a2333;box-shadow:inset 3px 0 0 var(--trig)}
+.mi .lab{font-size:10.5px;color:#9aa5b7;text-transform:uppercase;letter-spacing:.06em}
+.mi .val{font-size:13.5px;font-weight:600;color:#fff;line-height:1.25}
+.mi .sub{font-size:10.5px;color:#8b95a6}
+.mi .opts{display:flex;flex-direction:column;gap:1px;font-size:11.5px;color:#7f8899}
+.mi .opts span.on{color:#fff;font-weight:700}
+.mi .opts span.on::before{content:"▸ ";color:var(--trig)}
+.mi .ro{font-size:12.5px;color:#fff;white-space:pre-line;line-height:1.3}
+.mi .mslot{font-size:12px;line-height:1.35;white-space:pre-line}
+.sidebtns{width:40px;display:flex;flex-direction:column;padding-top:40px}
+.sidebtns .slot{height:88px;display:flex;align-items:center;justify-content:center}
+.sbtn{width:34px;height:48px;border-radius:6px;border:0;background:linear-gradient(180deg,#5b6370,#3e444e);box-shadow:0 2px 0 #15181d,0 0 0 1px #111 inset;cursor:pointer}
+.sbtn:active{transform:translateY(1px);box-shadow:0 1px 0 #15181d,0 0 0 1px #111 inset}
+
+.panel{width:504px;height:508px;display:flex;flex-direction:column;gap:8px}
+.grp{border-radius:12px;background:rgba(255,255,255,.35);box-shadow:0 0 0 1px rgba(0,0,0,.07) inset}
+.ptop{display:flex;gap:10px;align-items:flex-start;height:124px;padding:8px}
+.fbtns{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:282px}
+.rbtns{display:flex;flex-direction:column;gap:6px;width:96px}
+.fb{height:32px;border-radius:7px;border:0;background:linear-gradient(180deg,#fbfcfd,#dfe3e9);color:#1f2633;font:600 11.5px system-ui,sans-serif;letter-spacing:.02em;box-shadow:0 2px 0 #9aa2ad,0 0 0 1px rgba(0,0,0,.18) inset;cursor:pointer;padding:0 4px;display:flex;align-items:center;justify-content:center;gap:6px;line-height:1.1;text-align:center}
+.fb:active{transform:translateY(1px);box-shadow:0 1px 0 #9aa2ad,0 0 0 1px rgba(0,0,0,.18) inset}
+.fb.active{background:linear-gradient(180deg,#ffffff,#e9eef6);box-shadow:0 2px 0 #9aa2ad,0 0 0 2px var(--accent) inset}
+.fb.blue{background:linear-gradient(180deg,#3d7fd0,#1d5fae);color:#fff;box-shadow:0 2px 0 #0f3a70,0 0 0 1px rgba(0,0,0,.25) inset}
+.fb .led{width:9px;height:9px;border-radius:50%;background:#3ddc84;box-shadow:0 0 6px #3ddc84}
+.fb.stopped .led{background:#ff4d4d;box-shadow:0 0 6px #ff4d4d}
+.fb.chb{box-shadow:0 2px 0 #9aa2ad,0 0 0 1px rgba(0,0,0,.18) inset,inset 0 -5px 0 var(--c)}
+.fb.chb.lit{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 22%,#fff),color-mix(in srgb,var(--c) 45%,#e6e9ee))}
+.fb.chb.active{outline:2px solid var(--accent);outline-offset:-2px}
+.secs{display:flex;gap:8px;flex:1}
+.sec{padding:6px 6px 8px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.sec-h{font-size:10px;font-weight:700;letter-spacing:.16em;color:#3a4252;text-transform:uppercase;padding:1px 0 2px;border-bottom:1px solid rgba(0,0,0,.12);width:100%;text-align:center}
+.sec.vert{width:296px}.sec.horiz{width:94px}.sec.trig{width:98px}
+.vcols{display:flex;gap:4px}
+.vcol{width:68px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.sec .fb{width:100%;height:30px;font-size:11px}
+.kw{display:flex;flex-direction:column;align-items:center;gap:2px}
+.kl{font-size:9px;font-weight:700;letter-spacing:.08em;color:#3a4252;text-transform:uppercase;text-align:center;line-height:1.1}
+.krow{display:flex;align-items:center;gap:2px}
+.kb{width:12px;height:22px;border:0;padding:0;border-radius:4px;background:rgba(0,0,0,.07);color:#3a4252;font:700 12px system-ui;cursor:pointer;line-height:1}
+.kb:hover{background:rgba(0,0,0,.14)}
+.knob{border-radius:50%;cursor:grab;position:relative;touch-action:none;outline:none;
+  background:radial-gradient(circle at 50% 50%,#505865 0 58%,transparent 59%),repeating-conic-gradient(#2d323a 0 6deg,#454c57 6deg 12deg);
+  box-shadow:0 3px 5px rgba(0,0,0,.35),0 0 0 2px rgba(0,0,0,.25)}
+.knob:active{cursor:grabbing}
+.knob:focus-visible{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--accent)}
+.knob .cap{position:absolute;inset:16%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#7c8593,#3e444e 70%);transition:transform .06s linear}
+.knob .cap::after{content:"";position:absolute;left:50%;top:6%;width:3px;height:30%;margin-left:-1.5px;border-radius:2px;background:#f2f4f7}
+.k-xl{width:60px;height:60px}.k-lg{width:42px;height:42px}.k-sm{width:30px;height:30px}
+.knob.tint .cap{background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--c) 55%,#fff),color-mix(in srgb,var(--c) 75%,#000) 78%)}
+.knob.tint .cap::after{background:#1b2130}
+.mpw{width:86px;display:flex;flex-direction:column;align-items:center;gap:4px;padding-top:2px}
+.mpled{width:8px;height:8px;border-radius:50%;background:#2c3a2f;box-shadow:inset 0 1px 1px rgba(0,0,0,.5)}
+.mpled.on{background:#3ddc84;box-shadow:0 0 7px #3ddc84}
+.bncs{height:60px;display:flex;align-items:center;gap:12px;padding:0 10px}
+.bnc{display:flex;align-items:center;gap:6px}
+.ring{width:28px;height:28px;border-radius:50%;background:radial-gradient(circle,#111 0 18%,#c9ced6 19% 36%,#8e96a2 37% 56%,#e2e6ec 57% 70%,#7d8592 71%);box-shadow:0 2px 3px rgba(0,0,0,.3);outline:3px solid var(--c,#aab);outline-offset:1px}
+.bnc .t{font-size:10px;font-weight:700;letter-spacing:.06em;color:#3a4252;line-height:1.2}
+.bnc .t small{display:block;font-weight:600;letter-spacing:.01em;color:#5a6375;font-size:9px}
+
+/* ======================= generators ======================= */
+.gens{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:1000px){.gens{grid-template-columns:1fr}}
+.genwrap{min-width:0}
+.gen{width:640px;height:276px;background:linear-gradient(180deg,#e9ecf0,#cdd2d9);border-radius:16px;padding:10px 14px 12px;box-shadow:0 1px 0 #fff inset,0 10px 24px rgba(20,30,50,.18),0 1px 4px rgba(20,30,50,.14);user-select:none;-webkit-user-select:none}
+.gbrand{display:flex;justify-content:space-between;height:20px;font-size:10.5px;font-weight:600;letter-spacing:.13em;text-transform:uppercase;color:#3a4252}
+.gbrand b{color:#1b2130}
+.gbody{display:flex;gap:12px;margin-top:6px}
+.gleft{width:318px}
+.gscreen{height:168px;border-radius:8px;background:linear-gradient(180deg,#0e1a26,#0a131c);box-shadow:0 0 0 3px #1c232c,0 0 0 4px #4a5260,inset 0 0 14px rgba(0,0,0,.6);color:#d9f1ff;font-family:var(--mono);padding:8px 10px;position:relative;overflow:hidden}
+.gs-top{display:flex;justify-content:space-between;font-size:11px;color:#8fb4cc;letter-spacing:.04em}
+.gs-top .w{color:#fff;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.gs-top .o{font-weight:700}
+.gs-top .o.on{color:#5dffa0}
+.gs-params{margin-top:6px;display:flex;flex-direction:column;gap:1px}
+.gp{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:#86a3b8;padding:1px 6px;border-radius:4px}
+.gp .v{font-size:15.5px;color:#e8f6ff;font-weight:600;letter-spacing:.02em}
+.gp.sel{background:rgba(93,200,255,.16)}
+.gp.sel .v{color:#fff}
+.gp u{text-decoration:none;border-bottom:2px solid #5dc8ff}
+.gs-msg{position:absolute;left:10px;right:10px;bottom:8px;font-size:11px;color:#ffd27a;min-height:14px}
+.gs-lock{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;background:rgba(10,19,28,.94);color:#ffd27a;font-size:12.5px;line-height:1.4}
+.softkeys{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:9px}
+.sk{height:26px;border-radius:5px;border:0;background:linear-gradient(180deg,#f7f8fa,#d8dde4);font:600 10px system-ui,sans-serif;white-space:nowrap;overflow:hidden;color:#1f2633;box-shadow:0 2px 0 #959daa,0 0 0 1px rgba(0,0,0,.16) inset;cursor:pointer;padding:0 2px;line-height:1}
+.sk:active{transform:translateY(1px)}
+.sk:disabled{opacity:.35;cursor:default}
+.gmid{width:118px;display:flex;flex-direction:column;gap:6px}
+.wkeys{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.wk{height:34px;border-radius:6px;border:0;background:linear-gradient(180deg,#fbfcfd,#dde2e8);box-shadow:0 2px 0 #959daa,0 0 0 1px rgba(0,0,0,.16) inset;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:600 9.5px system-ui;color:#2a3140;padding:0}
+.wk svg{width:26px;height:12px}
+.wk.on{box-shadow:0 2px 0 #959daa,0 0 0 2px var(--accent) inset;background:linear-gradient(180deg,#fff,#eaf1fb)}
+.wk:disabled{opacity:.4;cursor:default}
+.gright{width:162px;display:flex;flex-direction:column;gap:6px}
+.gknob{display:flex;align-items:center;justify-content:center;gap:6px;height:56px}
+.ar{width:22px;height:22px;border-radius:5px;border:0;background:linear-gradient(180deg,#fbfcfd,#dde2e8);box-shadow:0 1px 0 #959daa,0 0 0 1px rgba(0,0,0,.16) inset;cursor:pointer;font:700 11px system-ui;color:#2a3140;padding:0}
+.keypad{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.kp{height:22px;border-radius:5px;border:0;background:linear-gradient(180deg,#fbfcfd,#dde2e8);box-shadow:0 1px 0 #959daa,0 0 0 1px rgba(0,0,0,.16) inset;cursor:pointer;font:700 11.5px system-ui;color:#1f2633;padding:0}
+.kp:active,.ar:active{transform:translateY(1px)}
+.grow{display:flex;gap:6px;align-items:center}
+.grow .sk{flex:1;height:28px}
+.outbtn{display:flex;align-items:center;justify-content:center;gap:6px}
+.outbtn .led{width:9px;height:9px;border-radius:50%;background:#394139}
+.outbtn.on{background:linear-gradient(180deg,#eafff1,#c8f0d6)}
+.outbtn.on .led{background:#3ddc84;box-shadow:0 0 6px #3ddc84}
+.gbncs{display:flex;gap:10px;justify-content:flex-end;align-items:center;margin-top:2px}
+.gbncs .t{font-size:9px;font-weight:700;letter-spacing:.06em;color:#3a4252;text-align:center}
+.gbncs .ring{width:24px;height:24px;outline-width:2px}
+.link{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px;padding:10px 14px;border-radius:12px;background:#fff;box-shadow:0 0 0 1px rgba(20,30,50,.08)}
+.link label{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.link input{width:18px;height:18px;accent-color:var(--accent)}
+.link span{font-size:13px;color:var(--muted)}
+
+/* ======================= lower cards ======================= */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+@media (max-width:860px){.grid2{grid-template-columns:1fr}}
+.card{background:var(--card);border-radius:14px;padding:16px 18px;box-shadow:0 1px 2px rgba(20,30,50,.08),0 0 0 1px rgba(20,30,50,.06)}
+.card h2{font-size:16px;margin:0 0 2px}
+.card .lead{margin:0 0 10px;color:var(--muted);font-size:13.5px}
+input[type=number],select.ui{font:inherit;font-size:14px;border:1px solid #c7ced8;border-radius:7px;padding:5px 8px;background:#fff;color:var(--ink);min-width:0;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible,summary:focus-visible,.gscreen:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn{font:600 13.5px system-ui,sans-serif;border-radius:8px;border:1px solid #c5d3e6;background:#fff;color:var(--accent);padding:7px 12px;cursor:pointer}
+.btn:hover{background:#eef4fc}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.primary:hover{background:#174f93}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.answer{display:none;margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+.answer.show{display:block}
+.arow{display:grid;grid-template-columns:118px 1fr 18px 1fr auto;gap:6px;align-items:center;margin-top:8px;font-size:13.5px}
+.arow span.pm{text-align:center;color:var(--muted)}
+.arow label{color:var(--muted)}
+.fb-msg{margin-top:10px;font-size:13.5px;padding:8px 12px;border-radius:8px;display:none}
+.fb-msg.show{display:block}
+.fb-msg.ok{background:#e7f5ec;color:#11502c;border:1px solid #bfe3cc}
+.fb-msg.bad{background:#fdecea;color:#7a1712;border:1px solid #f3c4bf}
+.fb-msg.warn{background:#fff6df;color:#5a3d00;border:1px solid #f0dca6}
+.desc{font-size:13.5px;background:#f6f8fb;border-radius:8px;padding:10px 12px;margin-top:10px;display:none;white-space:pre-line}
+.desc.show{display:block}
+details.card{margin-top:14px}
+details.card summary{cursor:pointer;font-weight:700;font-size:15px}
+.guide{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:4px 24px;font-size:13.5px;color:#333b4a}
+.guide h3{font-size:13.5px;margin:12px 0 2px}
+.guide p{margin:0}
+kbd{font:600 12px var(--mono);background:#f0f2f6;border:1px solid #cfd5de;border-bottom-width:2px;border-radius:4px;padding:0 5px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+footer{margin-top:14px;font-size:12px;color:var(--muted);text-align:center}
+.hint-small{display:none;font-size:12.5px;color:var(--muted);margin:0 0 8px}
+@media (max-width:700px){.hint-small{display:block}}
+dialog{border:0;border-radius:14px;padding:0;max-width:660px;width:calc(100% - 32px);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(10,15,25,.45)}
+dialog .dh{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
+dialog .dh h2{margin:0;font-size:17px}
+dialog .db{padding:6px 18px 18px;font-size:14px;max-height:70vh;overflow:auto}
+dialog .db h3{font-size:14px;margin:14px 0 4px}
+dialog .db ul{margin:0 0 6px;padding-left:18px}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <div>
+      <h1>PHY1030 Virtual Oscilloscope Bench</h1>
+      <p>A four-channel oscilloscope laid out like the lab's Tektronix TBS1104, with two waveform generators laid out like the Keithley 3390. Practise the Session 4 tasks before you come to the lab.</p>
+    </div>
+    <nav class="presets" aria-label="Start-up setups">
+      <a href="?">Power on</a>
+      <a href="?preset=task1">Task 1–2</a>
+      <a href="?preset=task3">Task 3 trigger</a>
+      <a href="?preset=task4">Task 4 noise</a>
+      <a href="?preset=task5">Task 5 Lissajous</a>
+      <a href="?preset=mystery">Mystery signal</a>
+    </nav>
+  </header>
+  <p class="hint-small">Tip: this works best on a laptop or a tablet in landscape. Every knob also has ‹ › buttons.</p>
+
+  <!-- =============== OSCILLOSCOPE =============== -->
+  <div class="fit" id="fitScope"><div class="scaled inst" id="inst" role="group" aria-label="Virtual oscilloscope">
+    <div class="brand"><span><b>PHY1030</b>&nbsp; Digital storage oscilloscope · TBS1104 layout</span><span>4 channels · 100 MHz · 1 GS/s</span></div>
+    <div class="body">
+      <div class="bezel">
+        <div class="lcd">
+          <canvas id="scr" width="536" height="480" role="img" aria-label="Oscilloscope screen. Use the Describe screen button for a text description."></canvas>
+          <div class="side" id="side">
+            <div class="side-title" id="sideTitle">Menu</div>
+            <div class="mi" data-i="0"></div><div class="mi" data-i="1"></div><div class="mi" data-i="2"></div><div class="mi" data-i="3"></div><div class="mi" data-i="4"></div>
+          </div>
+        </div>
+        <div class="sidebtns">
+          <div class="slot"><button class="sbtn" data-i="0"></button></div>
+          <div class="slot"><button class="sbtn" data-i="1"></button></div>
+          <div class="slot"><button class="sbtn" data-i="2"></button></div>
+          <div class="slot"><button class="sbtn" data-i="3"></button></div>
+          <div class="slot"><button class="sbtn" data-i="4"></button></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="ptop grp">
+          <div class="mpw">
+            <div class="kl">Multipurpose</div>
+            <div class="krow"><button class="kb" data-dec="mp" tabindex="-1" aria-hidden="true">‹</button><div class="knob k-xl" data-k="mp" role="slider" tabindex="0" aria-label="Multipurpose knob"><div class="cap"></div></div><button class="kb" data-inc="mp" tabindex="-1" aria-hidden="true">›</button></div>
+            <div class="mpled" id="mpLed" title="Lit when the multipurpose knob is active"></div>
+          </div>
+          <div class="fbtns">
+            <button class="fb" data-menu="meas">Measure</button>
+            <button class="fb" data-menu="acq">Acquire</button>
+            <button class="fb" id="helpBtn">Help</button>
+            <button class="fb" data-menu="cur">Cursor</button>
+            <button class="fb" data-menu="disp">Display</button>
+            <button class="fb" id="defBtn">Default Setup</button>
+          </div>
+          <div class="rbtns">
+            <button class="fb blue" id="autoBtn">Auto Set</button>
+            <button class="fb" id="singleBtn">Single Seq</button>
+            <button class="fb" id="runBtn"><span class="led"></span>Run/Stop</button>
+          </div>
+        </div>
+        <div class="secs">
+          <div class="sec vert grp">
+            <div class="sec-h">Vertical</div>
+            <div class="vcols" id="vcols"></div>
+            <button class="fb chb" data-menu="math" style="--c:var(--math);width:150px">Math Menu</button>
+          </div>
+          <div class="sec horiz grp">
+            <div class="sec-h">Horizontal</div>
+            <div class="kw"><div class="kl">Position</div><div class="krow"><button class="kb" data-dec="hp" tabindex="-1" aria-hidden="true">‹</button><div class="knob k-sm" data-k="hp" role="slider" tabindex="0" aria-label="Horizontal position"><div class="cap"></div></div><button class="kb" data-inc="hp" tabindex="-1" aria-hidden="true">›</button></div></div>
+            <button class="fb" data-menu="horiz">Horiz Menu</button>
+            <button class="fb" id="zeroBtn">Set to Zero</button>
+            <div class="kw"><div class="krow"><button class="kb" data-dec="ts" tabindex="-1" aria-hidden="true">‹</button><div class="knob k-lg" data-k="ts" role="slider" tabindex="0" aria-label="Horizontal scale, seconds per division"><div class="cap"></div></div><button class="kb" data-inc="ts" tabindex="-1" aria-hidden="true">›</button></div><div class="kl">Scale<br>Sec/Div</div></div>
+          </div>
+          <div class="sec trig grp">
+            <div class="sec-h">Trigger</div>
+            <div class="kw"><div class="kl">Level</div><div class="krow"><button class="kb" data-dec="tl" tabindex="-1" aria-hidden="true">‹</button><div class="knob k-sm" data-k="tl" role="slider" tabindex="0" aria-label="Trigger level"><div class="cap"></div></div><button class="kb" data-inc="tl" tabindex="-1" aria-hidden="true">›</button></div></div>
+            <button class="fb" data-menu="trig">Trig Menu</button>
+            <button class="fb" id="fiftyBtn">Set to 50%</button>
+            <button class="fb" id="forceBtn">Force Trig</button>
+          </div>
+        </div>
+        <div class="bncs grp" aria-hidden="true">
+          <div class="bnc"><div class="ring" style="--c:var(--ch1)"></div><div class="t">CH1<small id="cab1">← Gen A</small></div></div>
+          <div class="bnc"><div class="ring" style="--c:var(--ch2)"></div><div class="t">CH2<small id="cab2">← Gen B</small></div></div>
+          <div class="bnc"><div class="ring" style="--c:var(--ch3)"></div><div class="t">CH3<small>open</small></div></div>
+          <div class="bnc"><div class="ring" style="--c:var(--ch4)"></div><div class="t">CH4<small>open</small></div></div>
+          <div class="bnc" style="margin-left:auto"><div class="t" style="text-align:right">1 MΩ inputs<small>300 V CAT II</small></div></div>
+        </div>
+      </div>
+    </div>
+  </div></div>
+
+  <!-- =============== GENERATORS =============== -->
+  <div class="sec-title">Waveform generators</div>
+  <div class="gens">
+    <div class="genwrap"><div class="fit" data-w="640" data-h="276"><div class="scaled gen" id="gen0" role="group" aria-label="Waveform generator A, cabled to scope CH1"></div></div></div>
+    <div class="genwrap"><div class="fit" data-w="640" data-h="276"><div class="scaled gen" id="gen1" role="group" aria-label="Waveform generator B, cabled to scope CH2"></div></div></div>
+  </div>
+  <div class="link">
+    <label><input type="checkbox" id="link10"> 10 MHz reference cable connected (rear panels, Gen A → Gen B)</label>
+    <span>Needed for Task 5: without it the two generators' clocks differ slightly and their phase drifts.</span>
+  </div>
+
+  <div class="grid2">
+    <section class="card" aria-labelledby="chH">
+      <h2 id="chH">Practice and checks</h2>
+      <p class="lead">Measure a hidden signal on the scope and get feedback on your value and its uncertainty.</p>
+      <div class="btns">
+        <button class="btn primary" id="mysFA">Mystery signal</button>
+        <button class="btn" id="mysPh">Mystery phase</button>
+        <button class="btn" id="mysEnd" hidden>End challenge</button>
+      </div>
+      <div class="answer" id="ansFA">
+        <div class="arow"><label for="aF">Frequency</label><input type="number" id="aF" step="any" placeholder="value"><span class="pm">±</span><input type="number" id="aFu" step="any" placeholder="uncert."><select class="ui" id="aFunit"><option value="1">Hz</option><option value="1000" selected>kHz</option></select></div>
+        <div class="arow"><label for="aV">Peak-to-peak</label><input type="number" id="aV" step="any" placeholder="value"><span class="pm">±</span><input type="number" id="aVu" step="any" placeholder="uncert."><select class="ui" id="aVunit"><option value="0.001">mV</option><option value="1" selected>V</option></select></div>
+      </div>
+      <div class="answer" id="ansPh">
+        <div class="arow"><label for="aP">Phase difference</label><input type="number" id="aP" step="any" placeholder="degrees"><span class="pm">±</span><input type="number" id="aPu" step="any" placeholder="uncert."><span style="color:var(--muted)">°</span></div>
+      </div>
+      <div class="btns" id="ansBtns" hidden>
+        <button class="btn primary" id="checkBtn">Check my answer</button>
+        <button class="btn" id="revealBtn">Reveal</button>
+      </div>
+      <div class="fb-msg" id="fbMsg" role="status" aria-live="polite"></div>
+    </section>
+    <section class="card" aria-labelledby="dsH">
+      <h2 id="dsH">Screen description</h2>
+      <p class="lead">A text summary of what the oscilloscope is showing, for screen-reader users or a quick check.</p>
+      <div class="btns"><button class="btn" id="descBtn">Describe screen</button></div>
+      <div class="desc" id="descOut" role="status" aria-live="polite"></div>
+    </section>
+  </div>
+
+  <details class="card">
+    <summary>Quick guide to the controls</summary>
+    <div class="guide">
+      <div><h3>Knobs</h3><p>Drag up or right to turn clockwise, scroll over a knob, or click ‹ ›. With a knob focused, the arrow keys turn it; hold <kbd>Shift</kbd> for fine steps and use <kbd>PgUp</kbd>/<kbd>PgDn</kbd> for big ones.</p></div>
+      <div><h3>Scope menus</h3><p>A front-panel button opens its menu on the right of the screen. Press the grey button beside an item (or click the item) to change it. Pressing a channel button while its menu is open turns that channel off.</p></div>
+      <div><h3>Generator</h3><p>Press <b>Freq</b>, <b>Ampl</b> or <b>Offset</b>, then type a number on the keypad and press a unit softkey, or turn the knob (‹ › choose the digit). <b>Output</b> switches the signal on. <b>Utility → Output Setup</b> sets the load (50 Ω or High Z) and the phase.</p></div>
+      <div><h3>Measure</h3><p>Press a measurement slot, then step <b>Source</b> and <b>Type</b>. A value ending in <b>?</b> is unreliable, for example because the trace is clipped off screen.</p></div>
+      <div><h3>Cursors</h3><p>In <b>Cursor</b>, set <b>Type</b>. Press <b>Cursor 1</b> or <b>Cursor 2</b> and turn the multipurpose knob (its green light comes on), or drag a cursor on the screen.</p></div>
+      <div><h3>Noise</h3><p>The scope adds about 1 mV rms of noise, as the real one does at its most sensitive settings. You see it with small signals in Task 4.</p></div>
+    </div>
+  </details>
+  <div class="sr" id="live" aria-live="polite"></div>
+  <footer>PHY1030 teaching simulation. The layouts follow the lab's instruments, but this is not the manufacturers' software.</footer>
+</div>
+
+<dialog id="helpDlg" aria-labelledby="helpH">
+  <div class="dh"><h2 id="helpH">Using the virtual bench</h2><button class="btn" id="helpClose">Close</button></div>
+  <div class="db">
+    <h3>Getting a signal on the screen</h3>
+    <ul><li>The generators start with their output off, as at power-on. Set the waveform and values, then press <b>Output</b> (the key lights up).</li>
+    <li>On the scope, check that CH1 is on (yellow button lit), then use Volts/Div and Sec/Div, or press <b>Auto Set</b>.</li>
+    <li>"Trig'd" at the top of the screen means the display is triggered. "Auto" means the scope is drawing untriggered sweeps.</li></ul>
+    <h3>Reading values</h3>
+    <ul><li>The bottom of the screen shows each channel's V/div, the timebase (M), the trigger source, slope and level, and the trigger-frequency counter.</li>
+    <li>Use the cursors or Measure, and always estimate a reading uncertainty.</li></ul>
+    <h3>Things that catch people out</h3>
+    <ul><li>The generator assumes a 50 Ω load, but the scope input is 1 MΩ.</li>
+    <li>A channel's probe setting (1X/10X) must match what is connected. Here every input uses a plain BNC cable.</li>
+    <li>Averaging needs a stable trigger.</li>
+    <li>Two generators drift apart unless their 10 MHz reference is linked.</li></ul>
+    <h3>Keyboard</h3>
+    <p>Tab to any knob or key. On a knob, the arrow keys turn it. With a generator screen focused you can type digits directly.</p>
+  </div>
+</dialog>
+
+<script>
+'use strict';
+(function(){
+/* ======================================================================
+   Helpers
+   ====================================================================== */
+const N=2500, GX=24, GY=36, DIV=50, CW=536, CH=480, NCH=4;
+const VDIV=[0.002,0.005,0.01,0.02,0.05,0.1,0.2,0.5,1,2,5];
+const TDIV=[]; for(let e=-9;e<=1;e++) for(const m of [1,2.5,5]){const v=Number((m*Math.pow(10,e)).toPrecision(3)); if(v>=4.99e-9&&v<=50.01) TDIV.push(v);}
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const idxNear=(arr,v)=>{let b=0,d=Infinity;arr.forEach((x,i)=>{const e=Math.abs(Math.log(x/v));if(e<d){d=e;b=i;}});return b;};
+let gSpare=null;
+function gauss(){ if(gSpare!==null){const s=gSpare;gSpare=null;return s;} let u=0; while(u===0)u=Math.random(); const v=Math.random(); const r=Math.sqrt(-2*Math.log(u)); gSpare=r*Math.sin(6.283185307179586*v); return r*Math.cos(6.283185307179586*v); }
+const PFX=[[1e9,'G'],[1e6,'M'],[1e3,'k'],[1,''],[1e-3,'m'],[1e-6,'µ'],[1e-9,'n'],[1e-12,'p']];
+function fmtSI(v,unit,sig){
+  sig=sig||3;
+  if(v===null||v===undefined||!isFinite(v)) return '?';
+  if(v===0) return (0).toFixed(Math.max(0,sig-1))+unit;
+  const a=Math.abs(v);
+  for(let j=0;j<PFX.length;j++){ const [p,s]=PFX[j];
+    if(a>=p||j===PFX.length-1){ const x=v/p; const d=clamp(sig-1-Math.floor(Math.log10(Math.abs(x))),0,6); const str=x.toFixed(d);
+      if(Math.abs(parseFloat(str))>=1000&&j>0){ const [p2,s2]=PFX[j-1]; return (v/p2).toFixed(sig-1)+s2+unit; }
+      return str+s+unit; } }
+}
+const UNITW={'V':'volts','mV':'millivolts','µV':'microvolts','s':'seconds','ms':'milliseconds','µs':'microseconds','ns':'nanoseconds','Hz':'hertz','kHz':'kilohertz','MHz':'megahertz','S/s':'samples per second','kS/s':'kilosamples per second','MS/s':'megasamples per second','GS/s':'gigasamples per second'};
+const spoken=s=>s.replace(/(\d)(GS\/s|MS\/s|kS\/s|S\/s|kHz|MHz|Hz|mV|µV|V|ms|µs|ns|s)(?![A-Za-z])/g,(m,d,u)=>d+' '+UNITW[u]);
+const nowS=()=>performance.now()/1000;
+
+/* ======================================================================
+   Generators (Keithley 3390-style behaviour)
+   ====================================================================== */
+const WAVES=[['sine','Sine'],['square','Square'],['ramp','Ramp'],['pulse','Pulse'],['noise','Noise'],['arb','Arb']];
+const FMAX={sine:50e6,square:25e6,ramp:200e3,pulse:10e6,noise:50e6};
+function genDefault(){ return {wave:'sine',f:1000,amp:0.1,aunit:'pp',off:0,ph:0,load:'50',out:false,inv:false,menu:'main',sel:'freq',exp:{freq:2,amp:-2,off:-2,ph:0},entry:null,msg:''}; }
+let GEN=[genDefault(),genDefault()], LINK=false;
+const PH0=(Math.random()<0.5?-1:1)*(0.05+Math.random()*0.15); // hidden phase offset of gen B (cycles)
+const DRIFT=15e-6;                                                // clock mismatch when not linked
+let tNow=0;                                                       // real time used for drift
+let MYS=null;
+
+function waveVal(w,p,f){
+  switch(w){
+    case 'sine': return Math.sin(6.283185307179586*p);
+    case 'square':{ const wd=Math.min(0.02,10e-9*f); const q=p<0.75?p:p-1; if(q<0.25) return clamp(q/(wd/2),-1,1); return clamp(-(q-0.5)/(wd/2),-1,1); }
+    case 'triangle': return p<0.25?4*p:(p<0.75?2-4*p:4*p-4);
+    case 'pulse':{ const wd=Math.min(0.01,10e-9*f), d=0.1; if(p<wd) return -1+2*p/wd; if(p<d) return 1; if(p<d+wd) return 1-2*(p-d)/wd; return -1; }
+  } return 0;
+}
+const lf=g=>GEN[g].load==='50'?2:1;
+function genPhase(g){ return GEN[g].ph/360 + (g===1? PH0 + (LINK?0:GEN[1].f*DRIFT*tNow) : 0); }
+function genOut(g,t){
+  const G=GEN[g]; if(!G.out) return 0;
+  let w;
+  if(G.wave==='noise') w=gauss()/3.3;
+  else { let p=G.f*t+genPhase(g); p-=Math.floor(p); w=G.wave==='ramp'?rampVal(p,G.f):waveVal(G.wave,p,G.f); }
+  if(G.inv) w=-w;
+  return lf(g)*(G.off+0.5*G.amp*w);
+}
+function rampVal(p,f){ const wd=Math.min(0.02,10e-9*f); if(p>1-wd) return 1-2*(p-(1-wd))/wd; return -1+2*p/(1-wd); }
+/* input at scope channel i (volts at the BNC) */
+function inputV(i,t){
+  if(MYS){ const m=MYS.ch[i]; if(!m) return 0; let p=m.f*t+m.ph/360; p-=Math.floor(p); return m.off+0.5*m.vpp*(m.wave==='ramp'?rampVal(p,m.f):waveVal(m.wave,p,m.f)); }
+  return i<2?genOut(i,t):0;
+}
+function sigInfo(i){ // what is connected to channel i (for Auto Set, trigger search and the counter)
+  if(MYS){ const m=MYS.ch[i]; if(!m) return null; return {f:m.f,hi:m.off+m.vpp/2,lo:m.off-m.vpp/2,mean:m.off,periodic:true}; }
+  if(i>1) return null; const G=GEN[i]; if(!G.out) return null; const k=lf(i);
+  return {f:G.f,hi:k*(G.off+G.amp/2),lo:k*(G.off-G.amp/2),mean:k*G.off,periodic:G.wave!=='noise'};
+}
+
+/* ======================================================================
+   Scope state
+   ====================================================================== */
+const COL=['#f4c430','#3fc4f2','#f06bd0','#4cd36f'], MCOL='#b98cff', TCOL='#ff9b42';
+const chDefault=on=>({on,vi:8,pos:0,coup:'DC',probe:1,inv:false,bw:false});
+function defaultScope(){ return {
+  ch:[chDefault(true),chDefault(false),chDefault(false),chDefault(false)],
+  math:'off', ti:idxNear(TDIV,5e-4), hpos:0,
+  trig:{src:0,slope:'rise',mode:'auto',coup:'DC',level:0},
+  acq:{mode:'sample',avg:16}, disp:{fmt:'YT',persist:false,type:'vec'},
+  cur:{type:'off',src:0,sel:0,v:[1.5,-1.5],t:[-2,2]},
+  meas:[0,1,2,3,4].map(()=>({src:0,type:'none'})), mslot:0,
+  run:'run', menu:null };}
+let S=defaultScope();
+let ver=0; const changed=()=>{ver++;};
+const vdivE=i=>VDIV[S.ch[i].vi]*S.ch[i].probe;
+const kFac=i=>S.ch[i].probe*(S.ch[i].inv?-1:1);
+function meanIn(i){ const s=sigInfo(i); return s?s.mean:0; }
+function dispClean(i,t){ const c=S.ch[i]; if(c.coup==='GND') return 0; let v=inputV(i,t); if(c.coup==='AC') v-=meanIn(i); return kFac(i)*v; }
+function dispMean(i){ return S.ch[i].coup==='DC'?kFac(i)*meanIn(i):0; }
+/* scope noise: ~1 mV rms at the input plus 1% of a division; BW limit trims it */
+function scopeSigma(i){ const c=S.ch[i]; const bw=c.bw?0.6:1; const a=1.0e-3*c.probe, b=0.01*vdivE(i); return bw*Math.sqrt(a*a+b*b); }
+
+/* ======================================================================
+   Trigger
+   ====================================================================== */
+function scanArm(f,t0,dt,n,L,h,rise){
+  let armed=false, prev=f(t0);
+  for(let k=1;k<n;k++){ const t=t0+k*dt, y=f(t);
+    if(rise){ if(y<L-h) armed=true; else if(armed&&y>=L&&prev<L) return t-dt+dt*(L-prev)/(y-prev); }
+    else { if(y>L+h) armed=true; else if(armed&&y<=L&&prev>L) return t-dt+dt*(prev-L)/(prev-y); }
+    prev=y; }
+  return null;
+}
+function scanFirst(f,t0,dt,n,L,rise){
+  let prev=f(t0);
+  for(let k=1;k<n;k++){ const t=t0+k*dt, y=f(t);
+    if(rise?(prev<L&&y>=L):(prev>L&&y<=L)) return t-dt+dt*(L-prev)/(y-prev);
+    prev=y; }
+  return null;
+}
+const TRG={dc:0.6,nr:0.3,hdc:0.8,hnr:1.4};
+function trigFn(s){
+  const c=S.trig.coup;
+  const sub=(c==='AC'||c==='LF')?dispMean(s):0;
+  // the trigger comparator sees less of the ADC/front-end noise than the display does
+  const sig=scopeSigma(s)*(c==='NR'||c==='HF'?TRG.nr:TRG.dc);
+  return t=>dispClean(s,t)-sub+sig*gauss();
+}
+function findTrigger(dt,t0){
+  const s=S.trig.src, L=S.trig.level, rise=S.trig.slope==='rise';
+  const h=(S.trig.coup==='NR'?TRG.hnr:TRG.hdc)*vdivE(s);
+  const si=sigInfo(s); const P=(si&&si.periodic&&S.ch[s].coup!=='GND')?1/si.f:null;
+  const f=trigFn(s);
+  let step=dt, len=4*N;
+  if(P&&len*dt<2*P){ step=2.2*P/4000; len=4000; }
+  let tc=scanArm(f,t0,step,len,L,h,rise);
+  if(tc===null) return null;
+  let guard=0;
+  while(step>dt*1.0001&&guard++<6){ const ns=Math.max(dt,step*3/3000); const r=scanFirst(f,tc-2*step,ns,Math.ceil(3*step/ns)+1,L,rise); step=ns; if(r!==null) tc=r; }
+  return tc;
+}
+
+/* ======================================================================
+   Acquisition
+   ====================================================================== */
+const rec=[...Array(NCH)].map(()=>new Float32Array(N));
+const disp=[...Array(NCH)].map(()=>new Float32Array(N).fill(NaN));
+const clip=new Array(NCH).fill(false);
+const avg={ver:-1,bufs:[],sum:[...Array(NCH)].map(()=>new Float64Array(N))};
+let avgCount=0;
+function acquireOnce(force){
+  const tdiv=TDIV[S.ti], dt=10*tdiv/N, t0=tNow+Math.random()*0.05;
+  let tT=force?null:findTrigger(dt,t0);
+  const trig=tT!==null;
+  if(!trig){ if(S.trig.mode==='normal'&&!force) return 'ready'; tT=t0; }
+  const tauL=-5*tdiv+S.hpos;
+  for(let i=0;i<NCH;i++){
+    const sig=scopeSigma(i), r=rec[i], vd=vdivE(i), pos=S.ch[i].pos; let cl=false;
+    for(let k=0;k<N;k++){
+      let y=(dispClean(i,tT+tauL+k*dt)+sig*gauss())/vd+pos;
+      y=Math.round(y*25)/25;
+      if(y>5.12){y=5.12;cl=true;} else if(y<-5.12){y=-5.12;cl=true;}
+      r[k]=(y-pos)*vd;
+    }
+    clip[i]=cl;
+  }
+  pushAverage();
+  return trig?'trig':'auto';
+}
+function pushAverage(){
+  if(S.acq.mode!=='avg'){ for(let i=0;i<NCH;i++) disp[i].set(rec[i]); avgCount=1; avg.ver=-1; return; }
+  if(avg.ver!==ver){ avg.ver=ver; avg.bufs=[...Array(NCH)].map(()=>[]); avg.sum.forEach(s=>s.fill(0)); }
+  for(let i=0;i<NCH;i++){
+    const copy=Float32Array.from(rec[i]); avg.bufs[i].push(copy); const s=avg.sum[i];
+    for(let k=0;k<N;k++) s[k]+=copy[k];
+    while(avg.bufs[i].length>S.acq.avg){ const old=avg.bufs[i].shift(); for(let k=0;k<N;k++) s[k]-=old[k]; }
+    const n=avg.bufs[i].length, d=disp[i]; for(let k=0;k<N;k++) d[k]=s[k]/n;
+  }
+  avgCount=avg.bufs[0].length;
+}
+const roll={ti:-1,buf:[...Array(NCH)].map(()=>new Float32Array(N)),head:0,t:0,last:0};
+function rollStep(now){
+  const tdiv=TDIV[S.ti], dt=10*tdiv/N;
+  if(roll.ti!==S.ti){ roll.ti=S.ti; roll.buf.forEach(b=>b.fill(NaN)); roll.head=0; roll.t=tNow; roll.last=now; }
+  let n=Math.floor((now-roll.last)/dt); if(n<=0) return false;
+  if(n>N){ n=N; roll.last=now; } else roll.last+=n*dt;
+  for(let j=0;j<n;j++){ roll.t+=dt;
+    for(let i=0;i<NCH;i++){ const vd=vdivE(i),pos=S.ch[i].pos; let y=(dispClean(i,roll.t)+scopeSigma(i)*gauss())/vd+pos; y=clamp(Math.round(y*25)/25,-5.12,5.12); roll.buf[i][roll.head]=(y-pos)*vd; }
+    roll.head=(roll.head+1)%N; }
+  for(let i=0;i<NCH;i++){ const d=disp[i],b=roll.buf[i]; for(let k=0;k<N;k++) d[k]=b[(roll.head+k)%N]; }
+  return true;
+}
+
+/* ======================================================================
+   Measurements
+   ====================================================================== */
+const MTYPES=[['none','None'],['freq','Freq'],['period','Period'],['mean','Mean'],['pkpk','Pk-Pk'],['rms','Cyc RMS'],['min','Min'],['max','Max'],['rise','Rise Time'],['fall','Fall Time'],['pwid','Pos Width'],['nwid','Neg Width']];
+const MUNIT={freq:'Hz',period:'s',mean:'V',pkpk:'V',rms:'V',min:'V',max:'V',rise:'s',fall:'s',pwid:'s',nwid:'s'};
+let dataVer=0, mver=-1, mcache=[];
+function crossAt(y,k0,dir,L){ // search from k0 in direction dir (+1/-1) for crossing of L; returns fractional index
+  for(let k=k0;k>0&&k<N;k+=dir){ const a=y[k-1],b=y[k]; if(!isFinite(a)||!isFinite(b)) continue; if((a-L)*(b-L)<=0&&a!==b) return k-1+(L-a)/(b-a); }
+  return NaN;
+}
+function measureCh(i){
+  const y=disp[i], dt=10*TDIV[S.ti]/N, vd=vdivE(i);
+  let mx=-Infinity,mn=Infinity,sum=0,n=0;
+  for(let k=0;k<N;k++){ const v=y[k]; if(!isFinite(v)) continue; if(v>mx)mx=v; if(v<mn)mn=v; sum+=v; n++; }
+  if(n<20) return null;
+  const mean=sum/n, pkpk=mx-mn, mid=(mx+mn)/2, h=0.1*pkpk;
+  const up=[],dn=[];
+  let armedUp=false, armedDn=false, prev=NaN;
+  for(let k=0;k<N;k++){ const v=y[k]; if(!isFinite(v)){prev=NaN;continue;}
+    if(v<mid-h) armedUp=true; if(v>mid+h) armedDn=true;
+    if(isFinite(prev)){
+      if(armedUp&&prev<mid&&v>=mid){ up.push(k-1+(mid-prev)/(v-prev)); armedUp=false; }
+      if(armedDn&&prev>mid&&v<=mid){ dn.push(k-1+(prev-mid)/(prev-v)); armedDn=false; }
+    }
+    prev=v; }
+  const ok=pkpk>0.3*vd;
+  let period=NaN; if(ok&&up.length>=2) period=(up[up.length-1]-up[0])/(up.length-1)*dt;
+  let rs=0,rn=0; const a=up.length>=2?Math.ceil(up[0]):0, b=up.length>=2?Math.floor(up[up.length-1]):N-1;
+  for(let k=a;k<b;k++){ const v=y[k]; if(isFinite(v)){rs+=v*v;rn++;} }
+  const pw=[],nw=[];
+  if(ok){ for(const u of up){ const d=dn.find(x=>x>u); if(d!==undefined) pw.push((d-u)*dt); }
+          for(const d of dn){ const u=up.find(x=>x>d); if(u!==undefined) nw.push((u-d)*dt); } }
+  const L10=mn+0.1*pkpk, L90=mn+0.9*pkpk; const rt=[],ft=[];
+  if(ok){ for(const u of up){ const k=Math.round(u); const a1=crossAt(y,k,-1,L10), b1=crossAt(y,k+1,1,L90); if(isFinite(a1)&&isFinite(b1)&&b1>a1) rt.push((b1-a1)*dt); }
+          for(const d of dn){ const k=Math.round(d); const a1=crossAt(y,k,-1,L90), b1=crossAt(y,k+1,1,L10); if(isFinite(a1)&&isFinite(b1)&&b1>a1) ft.push((b1-a1)*dt); } }
+  const av=a=>a.length?a.reduce((p,q)=>p+q,0)/a.length:NaN;
+  return {max:mx,min:mn,pkpk,mean,rms:rn?Math.sqrt(rs/rn):NaN,period,freq:isFinite(period)?1/period:NaN,pwid:av(pw),nwid:av(nw),rise:av(rt),fall:av(ft),clipped:clip[i]};
+}
+function meas(i){ if(mver!==dataVer){ mcache=[...Array(NCH)].map((_,j)=>measureCh(j)); mver=dataVer; } return mcache[i]; }
+function measVal(slot){
+  if(slot.type==='none') return null;
+  const i=slot.src, name=MTYPES.find(t=>t[0]===slot.type)[1];
+  if(!S.ch[i].on) return {i,name,val:'CH off'};
+  const m=meas(i); let val='?';
+  if(m){ const v=m[slot.type]; const sig=(slot.type==='freq'||slot.type==='period')?4:3; val=fmtSI(v,MUNIT[slot.type],sig); if(m.clipped&&val!=='?'&&!['freq','period'].includes(slot.type)) val+='?'; }
+  return {i,name,val};
+}
+
+/* ======================================================================
+   Drawing
+   ====================================================================== */
+const cv=document.getElementById('scr'); const ctx=cv.getContext('2d');
+const layer=document.createElement('canvas'); const lctx=layer.getContext('2d');
+let dpr=1;
+function sizeCanvas(){ dpr=Math.min(3,Math.max(1,window.devicePixelRatio||1)); cv.width=CW*dpr; cv.height=CH*dpr; layer.width=CW*dpr; layer.height=CH*dpr; }
+sizeCanvas();
+const FONT='600 12.5px ui-monospace,"SF Mono",Menlo,Consolas,monospace';
+let status='Auto', lastLevelAdj=-10, toastMsg='', toastT=-10;
+function drawGrid(c){
+  c.fillStyle='rgba(135,146,162,0.55)';
+  for(let i=0;i<=10;i++){ const x=GX+i*DIV; for(let j=0;j<=40;j++) c.fillRect(x-0.6,GY+j*10-0.6,1.2,1.2); }
+  for(let j=0;j<=8;j++){ const y=GY+j*DIV; for(let i=0;i<=50;i++) c.fillRect(GX+i*10-0.6,y-0.6,1.2,1.2); }
+  c.fillStyle='rgba(165,175,190,0.75)';
+  for(let i=0;i<=50;i++){ const x=GX+i*10; c.fillRect(x-0.5,GY+200-3,1,6); }
+  for(let j=0;j<=40;j++){ const y=GY+j*10; c.fillRect(GX+250-3,y-0.5,6,1); }
+  c.strokeStyle='rgba(150,160,175,0.65)'; c.lineWidth=1; c.strokeRect(GX+0.5,GY+0.5,500,400);
+}
+function pathYT(c,arr,vd,pos){
+  c.beginPath(); let pen=false;
+  for(let k=0;k<N;k++){ const v=arr[k]; if(!isFinite(v)){pen=false;continue;} const x=GX+k*500/(N-1), y=GY+200-(v/vd+pos)*DIV; if(!pen){c.moveTo(x,y);pen=true;} else c.lineTo(x,y); }
+}
+function strokeGlow(c,col){ c.strokeStyle=col; c.globalAlpha=0.22; c.lineWidth=4; c.stroke(); c.globalAlpha=1; c.lineWidth=1.4; c.stroke(); }
+function dotsYT(c,arr,vd,pos,col){ c.fillStyle=col; for(let k=0;k<N;k+=1){ const v=arr[k]; if(!isFinite(v)) continue; c.fillRect(GX+k*500/(N-1)-0.7,GY+200-(v/vd+pos)*DIV-0.7,1.4,1.4); } }
+function drawTraces(c){
+  c.save(); c.beginPath(); c.rect(GX,GY,500,400); c.clip(); c.lineJoin='round';
+  if(S.disp.fmt==='XY'){
+    if(S.ch[0].on&&S.ch[1].on){ const a=disp[0],b=disp[1],v0=vdivE(0),v1=vdivE(1),p0=S.ch[0].pos,p1=S.ch[1].pos;
+      c.beginPath(); let pen=false; for(let k=0;k<N;k++){ if(!isFinite(a[k])||!isFinite(b[k])){pen=false;continue;} const x=GX+250+(a[k]/v0+p0)*DIV, y=GY+200-(b[k]/v1+p1)*DIV; if(!pen){c.moveTo(x,y);pen=true;} else c.lineTo(x,y);} strokeGlow(c,COL[0]); }
+  } else {
+    for(let i=NCH-1;i>=0;i--){ if(!S.ch[i].on) continue; if(S.disp.type==='dots') dotsYT(c,disp[i],vdivE(i),S.ch[i].pos,COL[i]); else { pathYT(c,disp[i],vdivE(i),S.ch[i].pos); strokeGlow(c,COL[i]); } }
+    if(S.math!=='off'){ const m=new Float32Array(N), [a,op,b]=S.math.split(''); const A=disp[+a-1],B=disp[+b-1]; for(let k=0;k<N;k++) m[k]=op==='+'?A[k]+B[k]:A[k]-B[k]; pathYT(c,m,vdivE(+a-1),0); strokeGlow(c,MCOL); }
+  }
+  c.restore();
+}
+function txt(c,s,x,y,col,align){ c.fillStyle=col; c.textAlign=align||'left'; c.fillText(s,x,y); }
+function box(c,x,y,w,h){ c.fillStyle='rgba(8,11,16,0.82)'; c.fillRect(x,y,w,h); c.strokeStyle='rgba(255,255,255,0.18)'; c.lineWidth=1; c.strokeRect(x+0.5,y+0.5,w-1,h-1); }
+function drawMarkers(c,now){
+  if(S.disp.fmt==='YT') for(let i=0;i<NCH;i++){ if(!S.ch[i].on) continue; const y=clamp(GY+200-S.ch[i].pos*DIV,GY+6,GY+394);
+    c.fillStyle=COL[i]; c.beginPath(); c.moveTo(2,y-7); c.lineTo(14,y-7); c.lineTo(21,y); c.lineTo(14,y+7); c.lineTo(2,y+7); c.closePath(); c.fill();
+    c.fillStyle='#000'; c.font='700 11px system-ui,sans-serif'; c.textAlign='center'; c.fillText(String(i+1),9,y+4); }
+  if(S.disp.fmt==='YT'&&TDIV[S.ti]<0.1){
+    const s=S.trig.src, yl=GY+200-(S.trig.level/vdivE(s)+S.ch[s].pos)*DIV, yc=clamp(yl,GY+5,GY+395);
+    c.fillStyle=TCOL; c.beginPath(); c.moveTo(GX+501,yc); c.lineTo(GX+511,yc-6); c.lineTo(GX+511,yc+6); c.closePath(); c.fill();
+    if(now-lastLevelAdj<1.6&&yl>GY&&yl<GY+400){ c.save(); c.strokeStyle=TCOL; c.globalAlpha=0.8; c.setLineDash([5,4]); c.beginPath(); c.moveTo(GX,yl+0.5); c.lineTo(GX+500,yl+0.5); c.stroke(); c.restore(); }
+    const xt=GX+250+(-S.hpos/TDIV[S.ti])*DIV;
+    c.fillStyle=TCOL; c.font='700 10px system-ui,sans-serif'; c.textAlign='center';
+    if(xt>=GX&&xt<=GX+500){ c.beginPath(); c.moveTo(xt-6,GY-12); c.lineTo(xt+6,GY-12); c.lineTo(xt,GY-3); c.closePath(); c.fill(); c.fillStyle='#000'; c.fillText('T',xt,GY-5.5); }
+    else { const xe=xt<GX?GX+8:GX+492, d=xt<GX?-1:1; c.beginPath(); c.moveTo(xe+d*7,GY-8); c.lineTo(xe-d*3,GY-14); c.lineTo(xe-d*3,GY-2); c.closePath(); c.fill(); }
+  }
+}
+function cursorVals(){
+  const C=S.cur, s=C.src, vd=vdivE(s), pos=S.ch[s].pos, tdiv=TDIV[S.ti];
+  if(C.type==='amp'){ const v=C.v.map(y=>(y-pos)*vd); return {a:v[0],b:v[1],d:v[1]-v[0]}; }
+  if(C.type==='time'){ const t=C.t.map(x=>x*tdiv+S.hpos); const vv=C.t.map(x=>disp[s][clamp(Math.round((x+5)/10*(N-1)),0,N-1)]); return {a:t[0],b:t[1],d:t[1]-t[0],va:vv[0],vb:vv[1]}; }
+  return null;
+}
+function drawCursors(c){
+  const C=S.cur; if(C.type==='off') return;
+  c.save(); c.strokeStyle=COL[C.src];
+  for(let j=0;j<2;j++){ c.setLineDash(j===C.sel?[]:[4,4]); c.globalAlpha=j===C.sel?0.95:0.65; c.lineWidth=1; c.beginPath();
+    if(C.type==='amp'){ const y=GY+200-C.v[j]*DIV; c.moveTo(GX,y+0.5); c.lineTo(GX+500,y+0.5); }
+    else { const x=GX+250+C.t[j]*DIV; c.moveTo(x+0.5,GY); c.lineTo(x+0.5,GY+400); }
+    c.stroke(); }
+  c.restore();
+  const v=cursorVals(); c.font=FONT;
+  const L= C.type==='amp'?[`ΔV  ${fmtSI(v.d,'V',3)}`,`1:  ${fmtSI(v.a,'V',3)}`,`2:  ${fmtSI(v.b,'V',3)}`]:[`Δt  ${fmtSI(v.d,'s',3)}`,`1/Δt ${fmtSI(1/v.d,'Hz',3)}`,`ΔV  ${fmtSI(v.vb-v.va,'V',3)}`];
+  box(c,GX+500-150,GY+6,144,L.length*17+8); L.forEach((l,k)=>txt(c,l,GX+500-142,GY+22+k*17,k===0?'#fff':'#c9d1dd'));
+}
+function drawMeasOverlay(c){
+  if(S.menu==='meas'||S.menu==='mslot') return; // shown in the side menu instead
+  const items=S.meas.map(measVal).filter(Boolean); if(!items.length) return;
+  c.font=FONT; box(c,GX+6,GY+6,196,items.length*17+8);
+  items.forEach((m,k)=>{ txt(c,`CH${m.i+1} ${m.name}`,GX+14,GY+22+k*17,COL[m.i]); txt(c,m.val,GX+196,GY+22+k*17,'#fff','right'); });
+}
+function chReadout(i){ const c=S.ch[i]; let s=`CH${i+1} ${fmtSI(vdivE(i),'V',3)}`; if(c.coup==='AC') s+=' ~'; if(c.coup==='GND') s+=' ⏚'; if(c.bw) s+=' BW'; return s; }
+function drawReadouts(c){
+  c.font=FONT;
+  const st=status, stc= st==="Trig'd"||st==='Roll'?'#3ddc84':(st==='Stop'?'#ff5b5b':'#ffcc4d');
+  c.fillStyle='rgba(255,255,255,0.06)'; c.fillRect(GX,6,72,22); c.strokeStyle=stc; c.lineWidth=1; c.strokeRect(GX+0.5,6.5,71,21);
+  txt(c,st,GX+36,21.5,stc,'center');
+  let acq=S.acq.mode==='avg'?`Avg ${S.acq.avg}`:(S.acq.mode==='peak'?'Peak Det':'Sample'); if(S.acq.mode==='avg'&&avgCount<S.acq.avg) acq+=` (${avgCount})`;
+  txt(c,acq,GX+90,21.5,'#c9d1dd');
+  if(S.disp.fmt==='XY') txt(c,'XY',GX+200,21.5,'#fff');
+  txt(c,`M Pos: ${fmtSI(S.hpos,'s',4)}`,GX+300,21.5,'#e7ebf1');
+  // bottom rows (as on the TBS1104: CH1/CH2 on the first row, CH3/CH4 below)
+  const y1=455,y2=474;
+  [[0,GX,y1],[1,GX+116,y1],[2,GX,y2],[3,GX+116,y2]].forEach(([i,x,y])=>{ if(S.ch[i].on) txt(c,chReadout(i),x,y,COL[i]); });
+  if(S.math!=='off'&&S.disp.fmt==='YT') txt(c,`M ${S.math.replace('-','−')} ${fmtSI(vdivE(+S.math[0]-1),'V',3)}`,GX+236,y2,MCOL);
+  if(S.disp.fmt==='YT'){
+    txt(c,`M ${fmtSI(TDIV[S.ti],'s',3)}`,GX+236,y1,'#e7ebf1');
+    if(TDIV[S.ti]<0.1){ const s=S.trig.src; txt(c,`CH${s+1}`,GX+330,y1,COL[s]); txt(c,`${S.trig.slope==='rise'?'↗':'↘'} ${fmtSI(S.trig.level,'V',3)}`,GX+366,y1,'#e7ebf1');
+      if(status==="Trig'd"){ const si=sigInfo(s); if(si&&si.periodic&&S.ch[s].coup!=='GND') txt(c,fmtSI(si.f*(1+(Math.random()-0.5)*4e-7),'Hz',6),GX+512,y2,'#e7ebf1','right'); }
+      else txt(c,'< 10Hz',GX+512,y2,'#8d96a6','right'); }
+  } else txt(c,'X: CH1  Y: CH2',GX+236,y1,'#e7ebf1');
+}
+function drawToast(c,now){
+  if(now-toastT>2.6||!toastMsg) return;
+  c.font='600 13px system-ui,sans-serif'; const w=Math.min(470,c.measureText(toastMsg).width+28);
+  const y=GY+400-44; box(c,GX+250-w/2,y,w,30); txt(c,toastMsg,GX+250,y+20,'#fff','center');
+}
+function draw(newData,now){
+  lctx.setTransform(dpr,0,0,dpr,0,0);
+  if(S.disp.persist){ if(S.run!=='stop'){ lctx.globalCompositeOperation='destination-out'; lctx.fillStyle='rgba(0,0,0,0.06)'; lctx.fillRect(0,0,CW,CH); lctx.globalCompositeOperation='source-over'; } if(newData) drawTraces(lctx); }
+  else { lctx.clearRect(0,0,CW,CH); drawTraces(lctx); }
+  const c=ctx; c.setTransform(dpr,0,0,dpr,0,0);
+  c.fillStyle='#05070a'; c.fillRect(0,0,CW,CH);
+  drawGrid(c); c.drawImage(layer,0,0,CW,CH);
+  drawMarkers(c,now); drawCursors(c); drawMeasOverlay(c); drawReadouts(c); drawToast(c,now);
+}
+const layerClear=()=>{ lctx.setTransform(1,0,0,1,0,0); lctx.clearRect(0,0,layer.width,layer.height); };
+
+/* ======================================================================
+   Side menus
+   ====================================================================== */
+const sideTitle=document.getElementById('sideTitle'); const miEls=[...document.querySelectorAll('.mi')];
+const cyc=(label,names,vals,get,set,opt)=>Object.assign({type:'cyc',label,names,vals,get,set},opt||{});
+const ro=(label,text)=>({type:'ro',label,text});
+const act=(label,sub,fn,opt)=>Object.assign({type:'act',label,sub,fn},opt||{});
+const CHN=['CH1','CH2','CH3','CH4'];
+const MENUS={
+  ch:i=>{ const c=S.ch[i]; return {title:`CH${i+1}`,color:COL[i],items:[
+    cyc('Coupling',['DC','AC','Ground'],['DC','AC','GND'],()=>c.coup,v=>c.coup=v),
+    cyc('BW Limit',['Off','On 20MHz'],[false,true],()=>c.bw,v=>c.bw=v),
+    cyc('Volts/Div',['Coarse','Fine'],['c','c'],()=>'c',()=>toast('Fine V/div is not simulated'),{short:true}),
+    cyc('Probe',['1X Voltage','10X Voltage'],[1,10],()=>c.probe,v=>c.probe=v),
+    cyc('Invert',['Off','On'],[false,true],()=>c.inv,v=>c.inv=v)]}; },
+  math:()=>({title:'Math',color:MCOL,items:[
+    cyc('Operation',['Off','CH1 − CH2','CH2 − CH1','CH1 + CH2','CH3 − CH4'],['off','1-2','2-1','1+2','3-4'],()=>S.math,v=>S.math=v),
+    ro('Scale',()=>'Uses the first\nchannel\'s V/div'),null,null,null]}),
+  meas:()=>({title:'Measure',items:S.meas.map((m,j)=>({type:'mslot',j}))}),
+  mslot:()=>{ const m=S.meas[S.mslot]; return {title:`Measure ${S.mslot+1}`,items:[
+    cyc('Source',CHN,[0,1,2,3],()=>m.src,v=>m.src=v),
+    cyc('Type',MTYPES.map(t=>t[1]),MTYPES.map(t=>t[0]),()=>m.type,v=>m.type=v),
+    ro('Value',()=>{const r=measVal(m); return r?r.val:'—';}),
+    null,
+    act('Back','',()=>{S.menu='meas';})]}; },
+  cur:()=>({title:'Cursor',items:[
+    cyc('Type',['Off','Amplitude','Time'],['off','amp','time'],()=>S.cur.type,v=>S.cur.type=v),
+    cyc('Source',CHN,[0,1,2,3],()=>S.cur.src,v=>S.cur.src=v),
+    ro('Δ',()=>{const v=cursorVals(); if(!v) return '—'; return S.cur.type==='amp'?fmtSI(v.d,'V',3):`${fmtSI(v.d,'s',3)}\n${fmtSI(1/v.d,'Hz',3)}`;}),
+    act('Cursor 1','',()=>{S.cur.sel=0;},{text:()=>{const v=cursorVals(); return v?fmtSI(v.a,S.cur.type==='amp'?'V':'s',3):'—';},isSel:()=>S.cur.type!=='off'&&S.cur.sel===0}),
+    act('Cursor 2','',()=>{S.cur.sel=1;},{text:()=>{const v=cursorVals(); return v?fmtSI(v.b,S.cur.type==='amp'?'V':'s',3):'—';},isSel:()=>S.cur.type!=='off'&&S.cur.sel===1})]}),
+  acq:()=>({title:'Acquire',items:[
+    act('Sample','',()=>{S.acq.mode='sample';},{isSel:()=>S.acq.mode==='sample'}),
+    act('Peak Detect','',()=>{S.acq.mode='peak';},{isSel:()=>S.acq.mode==='peak'}),
+    act('Average','',()=>{S.acq.mode='avg';},{isSel:()=>S.acq.mode==='avg'}),
+    cyc('Averages',['4','16','64','128'],[4,16,64,128],()=>S.acq.avg,v=>S.acq.avg=v),
+    ro('Acquired',()=>S.acq.mode==='avg'?`${avgCount} of ${S.acq.avg}`:'—')]}),
+  trig:()=>({title:'Trigger',items:[
+    ro('Type',()=>'Edge'),
+    cyc('Source',CHN,[0,1,2,3],()=>S.trig.src,v=>S.trig.src=v),
+    cyc('Slope',['Rising','Falling'],['rise','fall'],()=>S.trig.slope,v=>S.trig.slope=v),
+    cyc('Mode',['Auto','Normal'],['auto','normal'],()=>S.trig.mode,v=>S.trig.mode=v),
+    cyc('Coupling',['AC','DC','Noise Reject','HF Reject','LF Reject'],['AC','DC','NR','HF','LF'],()=>S.trig.coup,v=>S.trig.coup=v)]}),
+  disp:()=>({title:'Display',items:[
+    cyc('Type',['Vectors','Dots'],['vec','dots'],()=>S.disp.type,v=>S.disp.type=v),
+    cyc('Persist',['Off','On'],[false,true],()=>S.disp.persist,v=>S.disp.persist=v),
+    cyc('Format',['YT','XY'],['YT','XY'],()=>S.disp.fmt,v=>{S.disp.fmt=v; if(v==='XY'&&!S.ch[1].on) toast('XY uses CH1 and CH2: turn CH2 on');}),
+    null,null]}),
+  horiz:()=>({title:'Horizontal',items:[
+    ro('Main',()=>'Main\ntimebase'),
+    ro('Sample int.',()=>fmtSI(10*TDIV[S.ti]/N,'s',3)),
+    ro('Sample rate',()=>fmtSI(Math.min(1e9,N/(10*TDIV[S.ti])),'S/s',3)),
+    ro('Record',()=>`${N} points`),
+    ro('Mode',()=>TDIV[S.ti]>=0.1?'Scan (roll)':'Triggered')]}),
+};
+function menuDef(){ if(!S.menu) return null; if(S.menu.startsWith('ch')) return MENUS.ch(+S.menu[2]); return MENUS[S.menu](); }
+let curMenu=null;
+function renderMenu(){
+  const def=menuDef(); curMenu=def;
+  sideTitle.textContent=def?def.title:'';
+  sideTitle.style.background=def?(def.color||'#b9c2d0'):'#0b0e13';
+  sideTitle.style.color='#0a0c10';
+  document.querySelectorAll('.fb[data-menu]').forEach(b=>{ const m=b.dataset.menu; const on=m===S.menu||(m==='meas'&&S.menu==='mslot'); b.classList.toggle('active',on); });
+  document.querySelectorAll('.fb.chb[data-ch]').forEach(b=>b.classList.toggle('lit',S.ch[+b.dataset.ch].on));
+  miEls.forEach((el,j)=>{
+    const it=def?def.items[j]:null; el.innerHTML=''; el.className='mi'+(it?'':' empty');
+    if(!it) return;
+    if(it.type==='mslot'){ const m=S.meas[it.j]; const d=document.createElement('div'); d.className='mslot'; d.dataset.mslot=it.j; el.appendChild(d); return; }
+    const lab=document.createElement('div'); lab.className='lab'; lab.textContent=it.label; el.appendChild(lab);
+    if(it.type==='cyc'){
+      const idx=Math.max(0,it.vals.indexOf(it.get()));
+      if(it.names.length<=3&&!it.short){ const o=document.createElement('div'); o.className='opts'; it.names.forEach((n,k)=>{const s=document.createElement('span'); s.textContent=n; if(k===idx) s.className='on'; o.appendChild(s);}); el.appendChild(o); }
+      else { const v=document.createElement('div'); v.className='val'; v.textContent=it.names[idx]; el.appendChild(v); }
+    } else if(it.type==='ro'){ const r=document.createElement('div'); r.className='ro'; r.dataset.ro='1'; el.appendChild(r); el.classList.add('empty'); }
+    else if(it.type==='act'){ if(it.text){ const r=document.createElement('div'); r.className='ro'; r.dataset.ro='1'; el.appendChild(r);} if(it.isSel&&it.isSel()) el.classList.add('sel'); }
+  });
+  updateMenuReadouts(); updateMpLed();
+  document.querySelectorAll('.sbtn').forEach((b,j)=>{ const it=def?def.items[j]:null;
+    let lab=`Side button ${j+1}`; if(it){ if(it.type==='mslot') lab=`Measurement slot ${j+1}`; else { lab=`${def.title}: ${it.label}`; if(it.type==='cyc') lab+=`, ${it.names[Math.max(0,it.vals.indexOf(it.get()))]}`; } } b.setAttribute('aria-label',lab); });
+}
+function updateMenuReadouts(){
+  if(!curMenu) return;
+  miEls.forEach((el,j)=>{ const it=curMenu.items[j]; if(!it) return;
+    if(it.type==='mslot'){ const d=el.querySelector('[data-mslot]'); const m=S.meas[it.j]; const r=measVal(m); const t=r?`CH${r.i+1}\n${r.name}\n${r.val}`:'None'; if(d.textContent!==t){ d.textContent=t; d.style.color=r?COL[r.i]:'#8b95a6'; } return; }
+    const r=el.querySelector('[data-ro]'); if(r){ const t=(it.text||(()=>''))(); if(r.textContent!==t) r.textContent=t; } });
+}
+function pressItem(j){
+  if(!curMenu){ toast('Press a menu button first'); return; }
+  const it=curMenu.items[j]; if(!it) return;
+  if(it.type==='mslot'){ S.mslot=it.j; S.menu='mslot'; }
+  else if(it.type==='cyc'){ const idx=it.vals.indexOf(it.get()); const nv=it.vals[(idx+1)%it.vals.length]; it.set(nv); say(`${it.label}: ${it.names[it.vals.indexOf(nv)]}`); }
+  else if(it.type==='act'){ it.fn(); say(it.label); }
+  else return;
+  changed(); renderMenu();
+}
+document.querySelectorAll('.sbtn').forEach(b=>b.addEventListener('click',()=>pressItem(+b.dataset.i)));
+miEls.forEach(el=>el.addEventListener('click',()=>pressItem(+el.dataset.i)));
+function openMenu(m){ S.menu=S.menu===m||(m==='meas'&&S.menu==='mslot')?null:m; renderMenu(); }
+function updateMpLed(){ document.getElementById('mpLed').classList.toggle('on',S.menu==='cur'&&S.cur.type!=='off'); }
+
+/* ======================================================================
+   Vertical columns (built in JS: four identical channels)
+   ====================================================================== */
+const vcols=document.getElementById('vcols');
+for(let i=0;i<NCH;i++){
+  vcols.insertAdjacentHTML('beforeend',`<div class="vcol" style="--c:var(--ch${i+1})">
+    <div class="kw"><div class="kl">Position</div><div class="krow"><button class="kb" data-dec="p${i}" tabindex="-1" aria-hidden="true">‹</button><div class="knob k-sm tint" data-k="p${i}" role="slider" tabindex="0" aria-label="CH${i+1} vertical position"><div class="cap"></div></div><button class="kb" data-inc="p${i}" tabindex="-1" aria-hidden="true">›</button></div></div>
+    <button class="fb chb" data-menu="ch${i}" data-ch="${i}" style="width:66px;font-size:10.5px">CH${i+1} Menu</button>
+    <div class="kw"><div class="krow"><button class="kb" data-dec="v${i}" tabindex="-1" aria-hidden="true">‹</button><div class="knob k-lg tint" data-k="v${i}" role="slider" tabindex="0" aria-label="CH${i+1} volts per division"><div class="cap"></div></div><button class="kb" data-inc="v${i}" tabindex="-1" aria-hidden="true">›</button></div><div class="kl">Scale<br>Volts/Div</div></div></div>`);
+}
+document.querySelectorAll('.fb[data-menu]').forEach(b=>b.addEventListener('click',()=>{
+  const m=b.dataset.menu;
+  if(m.startsWith('ch')){ const i=+m[2], c=S.ch[i];
+    if(!c.on){ c.on=true; S.menu=m; say(`CH${i+1} on`); }
+    else if(S.menu===m){ c.on=false; S.menu=null; toast(`CH${i+1} off`); }
+    else S.menu=m;
+    changed(); renderMenu();
+  } else openMenu(m);
+}));
+
+/* ======================================================================
+   Knobs
+   ====================================================================== */
+const knobDefs={
+  mp:{step:(d,f)=>{ const C=S.cur; if(S.menu!=='cur'||C.type==='off'){ toast('Multipurpose knob: open Cursor and choose a Type'); return false; }
+        const st=f?0.02:0.1; if(C.type==='amp') C.v[C.sel]=clamp(C.v[C.sel]+d*st,-4,4); else C.t[C.sel]=clamp(C.t[C.sel]+d*st,-5,5); return true; },
+      text:()=>{ const v=cursorVals(); if(!v) return 'inactive'; const u=S.cur.type==='amp'?'V':'s'; return `cursor ${S.cur.sel+1} at ${fmtSI(S.cur.sel?v.b:v.a,u,3)}`; }, nochange:true},
+  hp:{step:(d,f)=>{ const td=TDIV[S.ti]; S.hpos=clamp(Math.round((S.hpos-d*(f?0.02:0.1)*td)/(td/50))*(td/50),-5*td,50*td); if(Math.abs(S.hpos)<td/100) S.hpos=0; return true; }, text:()=>`trigger position ${fmtSI(S.hpos,'s',4)}`},
+  ts:{step:d=>{ const o=S.ti; S.ti=clamp(S.ti-d,0,TDIV.length-1); const td=TDIV[S.ti]; S.hpos=clamp(S.hpos,-5*td,50*td); if(o===S.ti){toast('Timebase limit');return false;} return true; }, text:()=>`${fmtSI(TDIV[S.ti],'s',3)} per division`},
+  tl:{step:(d,f)=>{ const s=S.trig.src, vd=vdivE(s); S.trig.level=clamp(S.trig.level+d*(f?0.02:0.1)*vd,-8*vd,8*vd); if(Math.abs(S.trig.level)<vd*1e-3) S.trig.level=0; lastLevelAdj=nowS(); return true; }, text:()=>`trigger level ${fmtSI(S.trig.level,'V',3)}`},
+};
+for(let i=0;i<NCH;i++){
+  knobDefs['v'+i]={step:d=>{ const o=S.ch[i].vi; S.ch[i].vi=clamp(o-d,0,VDIV.length-1); if(o===S.ch[i].vi){toast('Volts/Div limit');return false;} if(!S.ch[i].on) toast(`CH${i+1} is off`); return true; }, text:()=>`CH${i+1} ${fmtSI(vdivE(i),'V',3)} per division`};
+  knobDefs['p'+i]={step:(d,f)=>{ S.ch[i].pos=clamp(Math.round((S.ch[i].pos+d*(f?0.02:0.1))*50)/50,-5,5); return true; }, text:()=>`CH${i+1} position ${S.ch[i].pos.toFixed(2)} divisions`};
+}
+const knobEls={};
+function wireKnob(el,def,onTurn){
+  const cap=el.querySelector('.cap'); let rot=0;
+  const turn=(d,f)=>{ const ok=def.step(d,f); rot+=d*(f?6:18); cap.style.transform=`rotate(${rot}deg)`; if(onTurn) onTurn(ok); if(def.text){ const t=def.text(); el.setAttribute('aria-valuetext',t); el.title=t.charAt(0).toUpperCase()+t.slice(1);} };
+  el.setAttribute('aria-valuemin','0'); el.setAttribute('aria-valuemax','100'); el.setAttribute('aria-valuenow','50');
+  el.addEventListener('keydown',e=>{ let d=0,n=1;
+    if(e.key==='ArrowUp'||e.key==='ArrowRight') d=1; else if(e.key==='ArrowDown'||e.key==='ArrowLeft') d=-1;
+    else if(e.key==='PageUp'){d=1;n=5;} else if(e.key==='PageDown'){d=-1;n=5;}
+    if(d){ e.preventDefault(); e.stopPropagation(); for(let j=0;j<n;j++) turn(d,e.shiftKey); } });
+  let wacc=0;
+  el.addEventListener('wheel',e=>{ e.preventDefault(); wacc+=e.deltaMode===1?e.deltaY*33:e.deltaY; while(wacc<=-50){turn(1,e.shiftKey);wacc+=50;} while(wacc>=50){turn(-1,e.shiftKey);wacc-=50;} },{passive:false});
+  let drag=null;
+  el.addEventListener('pointerdown',e=>{ el.focus(); el.setPointerCapture(e.pointerId); drag={x:e.clientX,y:e.clientY,acc:0}; e.preventDefault(); });
+  el.addEventListener('pointermove',e=>{ if(!drag) return; drag.acc+=(e.clientX-drag.x)-(e.clientY-drag.y); drag.x=e.clientX; drag.y=e.clientY; while(drag.acc>=9){turn(1,e.shiftKey);drag.acc-=9;} while(drag.acc<=-9){turn(-1,e.shiftKey);drag.acc+=9;} });
+  const end=()=>{drag=null;}; el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end);
+  el._turn=turn; if(def.text) el.setAttribute('aria-valuetext',def.text());
+}
+function wireStepButtons(root,lookup){
+  root.querySelectorAll('[data-dec],[data-inc]').forEach(b=>{
+    const k=b.dataset.dec||b.dataset.inc, d=b.dataset.dec?-1:1; let tm=null,iv=null;
+    const go=e=>lookup(k)._turn(d,e&&e.shiftKey);
+    b.addEventListener('pointerdown',e=>{ e.preventDefault(); go(e); tm=setTimeout(()=>{iv=setInterval(()=>go(e),90);},400); });
+    const stop=()=>{clearTimeout(tm);clearInterval(iv);}; b.addEventListener('pointerup',stop); b.addEventListener('pointerleave',stop); b.addEventListener('pointercancel',stop);
+  });
+}
+document.querySelectorAll('#inst .knob').forEach(el=>{ const k=el.dataset.k; knobEls[k]=el; wireKnob(el,knobDefs[k],ok=>{ if(ok!==false&&!knobDefs[k].nochange) changed(); if(S.menu) updateMenuReadouts(); }); });
+wireStepButtons(document.getElementById('inst'),k=>knobEls[k]);
+function refreshKnobs(){ Object.keys(knobEls).forEach(k=>{ const t=knobDefs[k].text(); knobEls[k].setAttribute('aria-valuetext',t); knobEls[k].title=t.charAt(0).toUpperCase()+t.slice(1); }); }
+
+/* drag cursors on the screen */
+let cdrag=false;
+function canvasPt(e){ const r=cv.getBoundingClientRect(); return [(e.clientX-r.left)/r.width*CW,(e.clientY-r.top)/r.height*CH]; }
+cv.addEventListener('pointerdown',e=>{ const C=S.cur; if(C.type==='off') return; const [x,y]=canvasPt(e);
+  let best=-1,bd=1e9; for(let j=0;j<2;j++){ const d=C.type==='amp'?Math.abs(y-(GY+200-C.v[j]*DIV)):Math.abs(x-(GX+250+C.t[j]*DIV)); if(d<bd){bd=d;best=j;} }
+  if(bd<24){ C.sel=best; cdrag=true; cv.setPointerCapture(e.pointerId); if(S.menu==='cur') renderMenu(); e.preventDefault(); } });
+cv.addEventListener('pointermove',e=>{ if(!cdrag) return; const C=S.cur; const [x,y]=canvasPt(e);
+  if(C.type==='amp') C.v[C.sel]=clamp(Math.round((GY+200-y)/DIV*50)/50,-4,4); else C.t[C.sel]=clamp(Math.round((x-GX-250)/DIV*50)/50,-5,5);
+  if(S.menu==='cur') updateMenuReadouts(); });
+cv.addEventListener('pointerup',()=>{cdrag=false;}); cv.addEventListener('pointercancel',()=>{cdrag=false;});
+
+/* ======================================================================
+   Front-panel buttons
+   ====================================================================== */
+const live=document.getElementById('live');
+let sayT=null; function say(s){ clearTimeout(sayT); sayT=setTimeout(()=>{ live.textContent=''; setTimeout(()=>live.textContent=spoken(s),30); },150); }
+function toast(s){ toastMsg=s; toastT=nowS(); say(s); }
+const runBtn=document.getElementById('runBtn');
+function updateRun(){ const st=S.run==='stop'; runBtn.classList.toggle('stopped',st); runBtn.setAttribute('aria-label',st?'Run/Stop (stopped)':'Run/Stop (running)'); }
+runBtn.addEventListener('click',()=>{ S.run=S.run==='stop'?'run':'stop'; updateRun(); say(S.run==='stop'?'Stopped':'Running'); });
+document.getElementById('singleBtn').addEventListener('click',()=>{ S.run='single'; updateRun(); say('Single sequence'); });
+document.getElementById('forceBtn').addEventListener('click',()=>{ if(S.run==='stop'){toast('Acquisition is stopped');return;} acquireOnce(true); dataVer++; newData=true; status='Auto'; toast('Forced trigger'); if(S.run==='single'){S.run='stop';updateRun();} });
+document.getElementById('zeroBtn').addEventListener('click',()=>{ S.hpos=0; changed(); refreshKnobs(); toast('Horizontal position set to zero'); });
+document.getElementById('fiftyBtn').addEventListener('click',set50);
+function set50(){
+  const s=S.trig.src; let mx=-Infinity,mn=Infinity; for(let k=0;k<N;k++){const v=disp[s][k]; if(isFinite(v)){ if(v>mx)mx=v; if(v<mn)mn=v; }}
+  const si=sigInfo(s);
+  let L = si ? kFac(s)*((si.hi+si.lo)/2) - (S.ch[s].coup==='DC'?0:kFac(s)*si.mean) : (isFinite(mx)?(mx+mn)/2:0);
+  if(S.ch[s].coup==='GND') L=0;
+  if(S.trig.coup==='AC'||S.trig.coup==='LF') L-=dispMean(s);
+  const vd=vdivE(s); S.trig.level=Math.round(L/(vd*0.02))*vd*0.02; lastLevelAdj=nowS(); changed(); refreshKnobs(); toast(`Trigger level ${fmtSI(S.trig.level,'V',3)}`);
+}
+document.getElementById('defBtn').addEventListener('click',()=>{ S=defaultScope(); changed(); renderMenu(); updateRun(); refreshKnobs(); layerClear(); toast('Default setup'); });
+document.getElementById('autoBtn').addEventListener('click',autoSet);
+function autoSet(){
+  const on=[0,1,2,3].filter(i=>sigInfo(i));
+  if(!on.length){ toast('Auto Set: no signal found. Is the generator output on?'); return; }
+  S.acq.mode='sample'; S.disp.fmt='YT'; S.disp.persist=false; S.hpos=0; S.math='off'; S.cur.type='off'; if(S.run==='stop'){S.run='run';updateRun();}
+  for(let i=0;i<NCH;i++){ const c=S.ch[i]; c.on=on.includes(i); c.coup='DC'; c.inv=false; c.bw=false; }
+  const n=on.length;
+  on.forEach((i,j)=>{ const si=sigInfo(i), k=Math.abs(kFac(i));
+    const hi=k*si.hi, lo=k*si.lo, pp=hi-lo;
+    const pos= n===2?(j===0?2:-2):0;
+    const room=n===1?3.4:1.8;
+    const need=Math.max(pp/(n===1?5:3.4), Math.max(Math.abs(hi),Math.abs(lo))/room, 1e-12);
+    let vi=VDIV.findIndex(v=>v*S.ch[i].probe>=need); if(vi<0) vi=VDIV.length-1; S.ch[i].vi=vi; S.ch[i].pos=n===2?pos:0; });
+  const s=on[0], si=sigInfo(s);
+  if(si.periodic){ const P=1/si.f; let ti=TDIV.findIndex(t=>10*t>=2*P); if(ti<0) ti=TDIV.length-1; S.ti=ti; }
+  S.trig={src:s,slope:'rise',mode:'auto',coup:'DC',level:0}; set50();
+  changed(); renderMenu(); refreshKnobs(); layerClear(); toast('Auto Set');
+}
+const dlg=document.getElementById('helpDlg');
+document.getElementById('helpBtn').addEventListener('click',()=>{ if(dlg.showModal) dlg.showModal(); else dlg.setAttribute('open',''); });
+document.getElementById('helpClose').addEventListener('click',()=>dlg.close());
+
+/* ======================================================================
+   Generator front panels
+   ====================================================================== */
+const WAVE_ICON={
+  sine:'<path d="M1 6 C4 -2,8 -2,11 6 S18 14,21 6" />', square:'<path d="M1 10 V2 H11 V10 H21 V2" />', ramp:'<path d="M1 10 L11 2 V10 L21 2 V10" />',
+  pulse:'<path d="M1 10 H5 V2 H8 V10 H15 V2 H18 V10 H21" />', noise:'<path d="M1 6 L3 2 L5 9 L7 4 L9 10 L11 3 L13 8 L15 1 L17 9 L19 5 L21 7" />', arb:'<path d="M1 9 C5 9,5 2,9 2 L12 8 L15 4 L21 4" />'};
+const PARAM={
+  freq:{label:'Freq',unit:'Hz'}, amp:{label:'Ampl'}, off:{label:'Offset',unit:'V'}, ph:{label:'Phase',unit:'°'} };
+function ampDisplayFactor(G){ if(G.aunit==='pp') return 1; return G.wave==='sine'?1/(2*Math.SQRT2):(G.wave==='square'?0.5:(G.wave==='ramp'?1/(2*Math.sqrt(3)):1/6.6)); }
+function fmtParam(G,p){
+  // returns [html,plainText]
+  let v, u, dec, base;
+  if(p==='freq'){ v=G.f; if(v>=1e6){u='MHz';base=1e6;dec=6;} else if(v>=1e3){u='kHz';base=1e3;dec=5;} else {u='Hz';base=1;dec=3;} }
+  else if(p==='amp'){ v=G.amp*ampDisplayFactor(G); const uu=G.aunit==='pp'?'pp':'rms'; if(v<1){u='mV'+uu;base=1e-3;dec=1;} else {u='V'+uu;base=1;dec=3;} }
+  else if(p==='off'){ v=G.off; if(Math.abs(v)<1){u='mV';base=1e-3;dec=1;} else {u='V';base=1;dec=3;} }
+  else { v=G.ph; u='°'; base=1; dec=1; }
+  const s=(v/base).toFixed(dec); const sign=(p==='off'||p==='ph')&&v>=0?'+':'';
+  const e=G.exp[p]; const rel=Math.round(e-Math.log10(base));
+  const neg=s.startsWith('-'); const body=neg?s.slice(1):s; const [ip]=body.split('.');
+  let idx = rel>=0 ? ip.length-1-rel : ip.length+(-rel);
+  let html='';
+  for(let k=0;k<body.length;k++){ html+= k===idx&&body[k]!=='.'?`<u>${body[k]}</u>`:body[k]; }
+  return [`${neg?'−':sign}${html} ${u}`, `${neg?'−':sign}${body} ${u}`];
+}
+const SOFT={
+  main:G=>[['Freq','sel:freq'],['Ampl','sel:amp'],['Offset','sel:off'],[G.aunit==='pp'?'Units: Vpp':'Units: Vrms','units'],['',null]],
+  util:()=>[['Output Setup','menu:out'],['',null],['',null],['',null],['Done','menu:main']],
+  out:G=>[[G.load==='50'?'Load 50Ω':'Load HiZ','load'],[G.inv?'Invert':'Normal','inv'],['Adj Phase','sel:ph'],['',null],['Done','menu:main']],
+  entry:G=>{ const p=G.sel; if(p==='freq') return [['MHz','u:1e6'],['kHz','u:1e3'],['Hz','u:1'],['',null],['Cancel','cancel']];
+    if(p==='amp') return [['Vpp','u:pp:1'],['mVpp','u:pp:1e-3'],['Vrms','u:rms:1'],['mVrms','u:rms:1e-3'],['Cancel','cancel']];
+    if(p==='off') return [['V','u:1'],['mV','u:1e-3'],['',null],['',null],['Cancel','cancel']];
+    return [['Degree','u:1'],['',null],['',null],['',null],['Cancel','cancel']]; }
+};
+function genLimits(g){ const G=GEN[g]; const k=G.load==='50'?1:2; return {fmax:FMAX[G.wave]||50e6, amin:0.01*k, amax:10*k, vmax:5*k}; }
+function setGenParam(g,p,val){
+  const G=GEN[g], L=genLimits(g); let msg='';
+  if(p==='freq'){ const v=clamp(val,1e-6,L.fmax); if(v!==val) msg=val>L.fmax?`Max ${fmtSI(L.fmax,'Hz',3)} for ${G.wave}`:'Frequency too low'; G.f=v; }
+  else if(p==='amp'){ let v=clamp(val,L.amin,L.amax); if(Math.abs(G.off)+v/2>L.vmax){ v=Math.max(L.amin,2*(L.vmax-Math.abs(G.off))); msg='Limited by offset'; } else if(v!==val) msg=val<L.amin?`Min ${fmtSI(L.amin,'V',2)}pp`:`Max ${fmtSI(L.amax,'V',3)}pp`; G.amp=v; }
+  else if(p==='off'){ let v=clamp(val,-L.vmax,L.vmax); if(Math.abs(v)+G.amp/2>L.vmax){ v=Math.sign(v)*(L.vmax-G.amp/2); msg='Limited by amplitude'; } G.off=v; }
+  else if(p==='ph'){ let v=((val+360)%720+720)%720-360; if(v>360) v-=720; G.ph=clamp(v,-360,360); }
+  G.msg=msg; changed();
+}
+const genEls=[];
+function buildGen(g){
+  const root=document.getElementById('gen'+g);
+  root.innerHTML=`
+  <div class="gbrand"><span><b>Gen ${'AB'[g]}</b>&nbsp; Arbitrary waveform generator · 3390 layout</span><span>${g===0?'Output → scope CH1':'Shared · Output → scope CH2'}</span></div>
+  <div class="gbody">
+    <div class="gleft">
+      <div class="gscreen" tabindex="0" role="group" aria-label="Generator ${'AB'[g]} display. Type digits to enter a value.">
+        <div class="gs-top"><span class="w" data-r="wave"></span><span data-r="load"></span><span class="o" data-r="out"></span></div>
+        <div class="gs-params" data-r="params"></div>
+        <div class="gs-msg" data-r="msg" aria-live="polite"></div>
+        <div class="gs-lock" data-r="lock" hidden>Mystery source connected to the scope.<br>This generator is disconnected.</div>
+      </div>
+      <div class="softkeys">${[0,1,2,3,4].map(j=>`<button class="sk" data-sk="${j}"></button>`).join('')}</div>
+    </div>
+    <div class="gmid">
+      <div class="wkeys">${WAVES.map(([w,n])=>`<button class="wk" data-w="${w}" aria-label="${n}"><svg viewBox="0 0 22 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">${WAVE_ICON[w]}</svg>${n}</button>`).join('')}</div>
+      <div class="gbncs" style="justify-content:flex-start;margin-top:6px"><div><div class="ring" style="--c:#9aa3b0"></div><div class="t">SYNC</div></div></div>
+    </div>
+    <div class="gright">
+      <div class="gknob"><button class="ar" data-ar="-1" aria-label="Cursor left">◀</button><div class="knob k-lg" data-gk="${g}" role="slider" tabindex="0" aria-label="Generator ${'AB'[g]} knob"><div class="cap"></div></div><button class="ar" data-ar="1" aria-label="Cursor right">▶</button></div>
+      <div class="keypad">${['7','8','9','⌫','4','5','6','±','1','2','3','.','0'].map(k=>`<button class="kp" data-kp="${k}" ${k==='⌫'?'aria-label="Backspace"':''}${k==='±'?' aria-label="Plus or minus"':''}>${k}</button>`).join('')}<button class="kp" data-kp="enter" style="grid-column:span 3">Enter</button></div>
+      <div class="grow"><button class="sk" data-util>Utility</button><button class="sk outbtn" data-outbtn><span class="led"></span>Output</button></div>
+      <div class="gbncs"><div class="t">OUTPUT 50 Ω</div><div class="ring" style="--c:${g===0?'var(--ch1)':'var(--ch2)'}"></div></div>
+    </div>
+  </div>`;
+  const q=s=>root.querySelector(s);
+  const el={root,wave:q('[data-r=wave]'),load:q('[data-r=load]'),out:q('[data-r=out]'),params:q('[data-r=params]'),msg:q('[data-r=msg]'),lock:q('[data-r=lock]'),sks:[...root.querySelectorAll('[data-sk]')],wks:[...root.querySelectorAll('[data-w]')],outbtn:q('[data-outbtn]'),screen:q('.gscreen')};
+  genEls[g]=el;
+  el.sks.forEach((b,j)=>b.addEventListener('click',()=>softPress(g,j)));
+  el.wks.forEach(b=>b.addEventListener('click',()=>{ const w=b.dataset.w; const G=GEN[g]; if(w==='arb'){ G.msg='Arb is not used in this lab'; renderGen(g); return; } G.wave=w; G.entry=null; G.menu='main'; if(G.f>FMAX[w]) setGenParam(g,'freq',G.f); G.msg=''; changed(); renderGen(g); }));
+  el.outbtn.addEventListener('click',()=>{ const G=GEN[g]; G.out=!G.out; changed(); renderGen(g); updateCables(); say(`Generator ${'AB'[g]} output ${G.out?'on':'off'}`); });
+  q('[data-util]').addEventListener('click',()=>{ const G=GEN[g]; G.entry=null; G.menu='util'; G.msg=''; renderGen(g); });
+  root.querySelectorAll('[data-kp]').forEach(b=>b.addEventListener('click',()=>keyPress(g,b.dataset.kp)));
+  root.querySelectorAll('[data-ar]').forEach(b=>b.addEventListener('click',()=>{ const G=GEN[g]; G.exp[G.sel]+= -(+b.dataset.ar); G.exp[G.sel]=clamp(G.exp[G.sel],-6,7); renderGen(g); }));
+  el.screen.addEventListener('keydown',e=>{ if(/^[0-9.]$/.test(e.key)){ keyPress(g,e.key); e.preventDefault(); } else if(e.key==='Backspace'){ keyPress(g,'⌫'); e.preventDefault(); } else if(e.key==='-'){ keyPress(g,'±'); e.preventDefault(); } else if(e.key==='Escape'){ GEN[g].entry=null; renderGen(g); } else if(e.key==='Enter'){ keyPress(g,'enter'); e.preventDefault(); } });
+  const kn=q('[data-gk]');
+  wireKnob(kn,{step:(d)=>{ const G=GEN[g]; if(G.entry!==null){ G.entry=null; }
+      const p=G.sel; if(G.menu==='util'){ return false; }
+      let step=Math.pow(10,G.exp[p]);
+      if(p==='amp') step/=ampDisplayFactor(G);
+      const cur=p==='freq'?G.f:p==='amp'?G.amp:p==='off'?G.off:G.ph;
+      setGenParam(g,p,cur+d*step); renderGen(g); return true; },
+    text:()=>{ const G=GEN[g]; return `${PARAM[G.sel].label} ${fmtParam(G,G.sel)[1]}`; }});
+  wireStepButtons(root,()=>kn);
+}
+function softPress(g,j){
+  const G=GEN[g]; const keys=(G.entry!==null?SOFT.entry(G):SOFT[G.menu](G)); const a=keys[j][1]; if(!a) return;
+  G.msg='';
+  if(a.startsWith('sel:')){ G.sel=a.slice(4); G.entry=null; }
+  else if(a.startsWith('menu:')){ G.menu=a.slice(5); G.entry=null; if(G.menu==='main'&&G.sel==='ph') G.sel='freq'; }
+  else if(a==='units'){ G.aunit=G.aunit==='pp'?'rms':'pp'; G.sel='amp'; }
+  else if(a==='load'){ const k=G.load==='50'?2:0.5; G.load=G.load==='50'?'hz':'50'; G.amp*=k; G.off*=k; G.msg=G.load==='hz'?'Load: High Z. Displayed values doubled; output unchanged':'Load: 50 Ω'; changed(); }
+  else if(a==='inv'){ G.inv=!G.inv; changed(); }
+  else if(a==='cancel'){ G.entry=null; }
+  else if(a.startsWith('u:')){ const parts=a.split(':'); let mult, rms=false; if(parts.length===3){ rms=parts[1]==='rms'; mult=+parts[2]; } else mult=+parts[1];
+    const num=parseFloat(G.entry); G.entry=null;
+    if(isFinite(num)){ let v=num*mult; if(G.sel==='amp'){ G.aunit=rms?'rms':'pp'; v/=ampDisplayFactor(G); } setGenParam(g,G.sel,v); } }
+  renderGen(g);
+}
+function keyPress(g,k){
+  const G=GEN[g]; if(G.menu==='util') { G.menu='main'; }
+  if(G.menu==='out'&&G.sel!=='ph'){ G.msg='Choose Adj Phase first, or press Done'; renderGen(g); return; }
+  if(k==='enter'){ if(G.entry!==null){ const num=parseFloat(G.entry); G.entry=null; if(isFinite(num)){ let v=num; if(G.sel==='amp') v/=ampDisplayFactor(G); setGenParam(g,G.sel,v);} } renderGen(g); return; }
+  if(G.entry===null) G.entry='';
+  if(k==='⌫') G.entry=G.entry.slice(0,-1);
+  else if(k==='±') G.entry=G.entry.startsWith('-')?G.entry.slice(1):'-'+G.entry;
+  else if(k==='.'){ if(!G.entry.includes('.')) G.entry+='.'; }
+  else if(G.entry.replace(/[-.]/g,'').length<10) G.entry+=k;
+  renderGen(g);
+}
+function renderGen(g){
+  const G=GEN[g], el=genEls[g];
+  el.wave.textContent=WAVES.find(w=>w[0]===G.wave)[1]+(G.inv?' (inv)':'');
+  el.load.textContent=G.load==='50'?'50 Ω':'High Z';
+  el.out.textContent=G.out?'OUTPUT ON':'OUTPUT OFF'; el.out.classList.toggle('on',G.out);
+  el.outbtn.classList.toggle('on',G.out); el.outbtn.setAttribute('aria-pressed',G.out?'true':'false');
+  el.wks.forEach(b=>b.classList.toggle('on',b.dataset.w===G.wave));
+  const rows=G.menu==='out'||G.sel==='ph'?['freq','amp','off','ph']:['freq','amp','off'];
+  const list=G.wave==='noise'?rows.filter(r=>r!=='freq'&&r!=='ph'):rows;
+  el.params.innerHTML=list.map(p=>{ const isSel=p===G.sel; let val=fmtParam(G,p)[0]; if(isSel&&G.entry!==null) val=`${G.entry||''}<span style="opacity:.6">_</span>`; return `<div class="gp${isSel?' sel':''}"><span>${PARAM[p].label}</span><span class="v">${val}</span></div>`; }).join('');
+  el.msg.textContent=G.msg||(G.menu==='util'?'Utility':(G.menu==='out'?'Output Setup':''));
+  const keys=(G.entry!==null?SOFT.entry(G):SOFT[G.menu](G));
+  el.sks.forEach((b,j)=>{ b.textContent=keys[j][0]; b.disabled=!keys[j][1]; });
+  el.lock.hidden=!(MYS&&MYS.ch[g]);
+}
+buildGen(0); buildGen(1);
+const linkBox=document.getElementById('link10');
+linkBox.addEventListener('change',()=>{ LINK=linkBox.checked; say(LINK?'10 megahertz reference linked':'Reference cable removed'); });
+function updateCables(){ document.getElementById('cab1').textContent=MYS&&MYS.ch[0]?'← mystery':'← Gen A'; document.getElementById('cab2').textContent=MYS&&MYS.ch[1]?'← mystery':'← Gen B'; }
+
+/* ======================================================================
+   Challenges
+   ====================================================================== */
+const fbMsg=document.getElementById('fbMsg');
+function setFb(cls,html){ fbMsg.className='fb-msg show '+cls; fbMsg.innerHTML=html; }
+function startMystery(kind){
+  const r=(a,b)=>a+Math.random()*(b-a), logr=(a,b)=>Math.exp(r(Math.log(a),Math.log(b))), s3=v=>Number(v.toPrecision(3));
+  if(kind==='fa'){ const w=['sine','square','triangle','ramp'][Math.floor(Math.random()*4)]; const vpp=s3(logr(0.02,2)); const o=Math.random()<0.35?s3(r(-0.4,0.4)*vpp):0;
+    MYS={kind,ch:[{wave:w,f:s3(logr(40,40000)),vpp,off:o,ph:0},null]}; }
+  else { const f=s3(logr(200,5000)); const ph=Math.round(r(15,165)); const vpp=s3(r(0.1,1));
+    MYS={kind,ch:[{wave:'sine',f,vpp,off:0,ph:0},{wave:'sine',f,vpp,off:0,ph}]}; S.ch[1].on=true; }
+  document.getElementById('ansFA').classList.toggle('show',kind==='fa');
+  document.getElementById('ansPh').classList.toggle('show',kind==='phase');
+  document.getElementById('ansBtns').hidden=false; document.getElementById('mysEnd').hidden=false;
+  fbMsg.className='fb-msg'; document.querySelectorAll('.answer input').forEach(i=>i.value='');
+  changed(); renderMenu(); updateCables(); renderGen(0); renderGen(1);
+  toast(kind==='fa'?'Mystery signal connected to CH1':'Mystery signals connected to CH1 and CH2');
+}
+function endMystery(){ MYS=null; document.querySelectorAll('.answer').forEach(a=>a.classList.remove('show')); document.getElementById('ansBtns').hidden=true; document.getElementById('mysEnd').hidden=true; fbMsg.className='fb-msg'; changed(); updateCables(); renderGen(0); renderGen(1); toast('Generators reconnected'); }
+function judge(name,u,du,truth){
+  if(!isFinite(u)) return {cls:'warn',msg:`Enter a value for ${name}.`};
+  if(!(du>0)) return {cls:'warn',msg:`Give an uncertainty for ${name}: every measurement needs one.`};
+  const z=Math.abs(u-truth)/du; let cls,msg;
+  if(z<=1){cls='ok';msg=`<b>${name}:</b> agrees with the true value within your uncertainty.`;}
+  else if(z<=2){cls='ok';msg=`<b>${name}:</b> within twice your uncertainty, so consistent.`;}
+  else {cls='bad';msg=`<b>${name}:</b> disagrees. The difference is ${z.toFixed(1)} × your uncertainty. Check your reading, the scale settings and the probe setting.`;}
+  if(du/Math.abs(truth)>0.1) msg+=' Your uncertainty is more than 10% of the value. You can probably read the screen more precisely.';
+  return {cls,msg};
+}
+document.getElementById('mysFA').addEventListener('click',()=>startMystery('fa'));
+document.getElementById('mysPh').addEventListener('click',()=>startMystery('phase'));
+document.getElementById('mysEnd').addEventListener('click',endMystery);
+document.getElementById('checkBtn').addEventListener('click',()=>{
+  if(!MYS) return; const v=id=>parseFloat(document.getElementById(id).value); const res=[];
+  if(MYS.kind==='fa'){ const m=MYS.ch[0], fu=+document.getElementById('aFunit').value, vu=+document.getElementById('aVunit').value;
+    res.push(judge('Frequency',v('aF')*fu,v('aFu')*fu,m.f)); res.push(judge('Peak-to-peak voltage',v('aV')*vu,v('aVu')*vu,m.vpp)); }
+  else { const ph=MYS.ch[1].ph, u=v('aP'), du=v('aPu'); const a=judge('Phase',u,du,ph);
+    if(a.cls==='bad'&&isFinite(u)&&du>0&&Math.abs(u-(180-ph))<=2*du) a.msg='<b>Phase:</b> your value matches 180° − φ rather than φ. An ellipse gives sin φ, so the two look alike. Check which way the ellipse leans.';
+    res.push(a); }
+  setFb(res.some(r=>r.cls==='bad')?'bad':res.some(r=>r.cls==='warn')?'warn':'ok',res.map(r=>r.msg).join('<br>'));
+});
+document.getElementById('revealBtn').addEventListener('click',()=>{ if(!MYS) return; const m=MYS.ch[0];
+  if(MYS.kind==='fa') setFb('warn',`True values: <b>${fmtSI(m.f,'Hz',4)}</b>, <b>${fmtSI(m.vpp,'V',3)}</b> peak-to-peak (${m.wave}${m.off?`, offset ${fmtSI(m.off,'V',3)}`:''}). Press <b>Mystery signal</b> for a new one.`);
+  else setFb('warn',`True phase: CH2 leads CH1 by <b>${MYS.ch[1].ph}°</b> at ${fmtSI(m.f,'Hz',3)}.`); });
+document.getElementById('descBtn').addEventListener('click',()=>{
+  const out=document.getElementById('descOut'); const L=[];
+  L.push(`Status: ${status==="Trig'd"?'triggered':status}. Timebase ${fmtSI(TDIV[S.ti],'s',3)} per division. Display ${S.disp.fmt}.`);
+  for(let i=0;i<NCH;i++){ if(!S.ch[i].on) continue; const m=meas(i);
+    let s=`CH${i+1}: ${fmtSI(vdivE(i),'V',3)} per division, ${S.ch[i].coup} coupling, probe ${S.ch[i].probe}X, ground marker at ${S.ch[i].pos.toFixed(2)} div.`;
+    if(m){ s+=` Trace spans ${(m.pkpk/vdivE(i)).toFixed(1)} divisions: peak-to-peak ${fmtSI(m.pkpk,'V',3)}, mean ${fmtSI(m.mean,'V',3)}`; s+=isFinite(m.freq)?`, frequency about ${fmtSI(m.freq,'Hz',3)}.`:', no repeating cycle detected.'; if(m.clipped) s+=' The trace goes off screen.'; }
+    L.push(s); }
+  L.push(`Trigger: CH${S.trig.src+1}, ${S.trig.slope==='rise'?'rising':'falling'} edge, level ${fmtSI(S.trig.level,'V',3)}, ${S.trig.mode} mode.`);
+  if(S.acq.mode==='avg') L.push(`Averaging ${S.acq.avg} acquisitions.`);
+  const c=cursorVals(); if(c) L.push(S.cur.type==='amp'?`Amplitude cursors: delta ${fmtSI(c.d,'V',3)}.`:`Time cursors: delta ${fmtSI(c.d,'s',3)}.`);
+  out.textContent=spoken(L.join('\n')); out.classList.add('show');
+});
+
+/* ======================================================================
+   Presets, scaling, main loop
+   ====================================================================== */
+const params=new URLSearchParams(location.search);
+if(params.get('embed')==='1') document.body.classList.add('embed');
+function applyPreset(p){
+  const A=GEN[0], B=GEN[1];
+  if(p==='task1'){ Object.assign(A,{wave:'sine',f:1000,amp:0.1,off:0.1,out:true}); }
+  else if(p==='task3'){ Object.assign(A,{wave:'sine',f:1000,amp:0.1,off:0,out:true}); autoSet(); }
+  else if(p==='task4'){ Object.assign(A,{wave:'sine',f:1000,amp:0.01,off:0,out:true}); autoSet(); }
+  else if(p==='task5'){ Object.assign(A,{wave:'sine',f:1000,amp:0.1,off:0,out:true}); Object.assign(B,{wave:'sine',f:1000,amp:0.1,off:0,out:true}); LINK=true; linkBox.checked=true; autoSet(); S.ch[0].pos=0; S.ch[1].pos=0; S.ch[1].vi=S.ch[0].vi; }
+}
+const pre=params.get('preset'); if(pre) applyPreset(pre);
+renderGen(0); renderGen(1); renderMenu(); updateRun(); refreshKnobs(); updateCables();
+if(pre==='mystery') startMystery('fa');
+if(!pre) setTimeout(()=>toast('Generator output is off: press Output on Gen A'),400);
+
+function fitAll(){
+  document.querySelectorAll('.fit').forEach(f=>{ const sc=f.firstElementChild; const W=+(f.dataset.w||1290), H=+(f.dataset.h||588);
+    const s=Math.min(1,f.clientWidth/W); sc.style.transform=`scale(${s})`; f.style.height=(H*s)+'px'; if(f.dataset.w) f.style.maxWidth=W+'px'; });
+}
+document.getElementById('fitScope').style.maxWidth='1290px';
+window.addEventListener('resize',fitAll); fitAll();
+if(window.ResizeObserver) new ResizeObserver(fitAll).observe(document.body);
+let lastDpr=window.devicePixelRatio; setInterval(()=>{ if(window.devicePixelRatio!==lastDpr){ lastDpr=window.devicePixelRatio; sizeCanvas(); } },1000);
+
+let lastAcq=-1, lastRO=0, newData=false;
+function frame(ts){
+  const now=ts/1000; tNow=now; const tdiv=TDIV[S.ti];
+  const isRoll=tdiv>=0.1&&S.disp.fmt==='YT';
+  if(S.run!=='stop'){
+    if(isRoll){ if(rollStep(now)){ newData=true; dataVer++; } status='Roll'; }
+    else { roll.ti=-1;
+      if(now-lastAcq>=Math.max(1/30,12*tdiv)){ lastAcq=now; const r=acquireOnce(false);
+        if(r==='ready') status='Ready';
+        else { status=r==='trig'?"Trig'd":'Auto'; newData=true; dataVer++; if(S.run==='single'){ S.run='stop'; updateRun(); } } } }
+  } else status='Stop';
+  draw(newData,now); newData=false;
+  if(now-lastRO>0.25){ lastRO=now; updateMenuReadouts(); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.__bench={TRG,S:()=>S,GEN:()=>GEN,meas,status:()=>status,setLink:v=>{LINK=v;},autoSet,set50};
+})();
+</script>
+</body>
+</html>
