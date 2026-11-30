@@ -86,6 +86,8 @@ canvas#scr{width:536px;height:480px;display:block;touch-action:none}
 .krow{display:flex;align-items:center;gap:2px}
 .kb{width:12px;height:22px;border:0;padding:0;border-radius:4px;background:rgba(0,0,0,.07);color:#3a4252;font:700 12px system-ui;cursor:pointer;line-height:1}
 .kb:hover{background:rgba(0,0,0,.14)}
+.kb{position:relative}
+@media (pointer:coarse){.kb::after{content:"";position:absolute;inset:-10px -3px}.kb{width:14px}}
 .knob{border-radius:50%;cursor:grab;position:relative;touch-action:none;outline:none;
   background:radial-gradient(circle at 50% 50%,#505865 0 58%,transparent 59%),repeating-conic-gradient(#2d323a 0 6deg,#454c57 6deg 12deg);
   box-shadow:0 3px 5px rgba(0,0,0,.35),0 0 0 2px rgba(0,0,0,.25)}
@@ -860,8 +862,8 @@ function wireKnob(el,def,onTurn){
   let wacc=0;
   el.addEventListener('wheel',e=>{ e.preventDefault(); wacc+=e.deltaMode===1?e.deltaY*33:e.deltaY; while(wacc<=-50){turn(1,e.shiftKey);wacc+=50;} while(wacc>=50){turn(-1,e.shiftKey);wacc-=50;} },{passive:false});
   let drag=null;
-  el.addEventListener('pointerdown',e=>{ el.focus(); el.setPointerCapture(e.pointerId); drag={x:e.clientX,y:e.clientY,acc:0}; e.preventDefault(); });
-  el.addEventListener('pointermove',e=>{ if(!drag) return; drag.acc+=(e.clientX-drag.x)-(e.clientY-drag.y); drag.x=e.clientX; drag.y=e.clientY; while(drag.acc>=9){turn(1,e.shiftKey);drag.acc-=9;} while(drag.acc<=-9){turn(-1,e.shiftKey);drag.acc+=9;} });
+  el.addEventListener('pointerdown',e=>{ el.focus({preventScroll:true}); try{el.setPointerCapture(e.pointerId);}catch(_){} drag={x:e.clientX,y:e.clientY,acc:0,th:e.pointerType==='touch'?15:9}; e.preventDefault(); });
+  el.addEventListener('pointermove',e=>{ if(!drag) return; drag.acc+=(e.clientX-drag.x)-(e.clientY-drag.y); drag.x=e.clientX; drag.y=e.clientY; while(drag.acc>=drag.th){turn(1,e.shiftKey);drag.acc-=drag.th;} while(drag.acc<=-drag.th){turn(-1,e.shiftKey);drag.acc+=drag.th;} });
   const end=()=>{drag=null;}; el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end);
   el._turn=turn; if(def.text) el.setAttribute('aria-valuetext',def.text());
 }
@@ -1145,7 +1147,11 @@ function fitAll(){
 }
 document.getElementById('fitScope').style.maxWidth='1290px';
 window.addEventListener('resize',fitAll); fitAll();
-if(window.ResizeObserver) new ResizeObserver(fitAll).observe(document.body);
+// Re-fit when the available width changes. Observing the containers' width only (and deferring
+// to the next frame) avoids the "ResizeObserver loop" error some browsers report.
+let fitRaf=0, lastW='';
+const fitSoon=()=>{ cancelAnimationFrame(fitRaf); fitRaf=requestAnimationFrame(()=>{ const w=[...document.querySelectorAll('.fit')].map(f=>f.clientWidth).join(','); if(w!==lastW){ lastW=w; fitAll(); } }); };
+if(window.ResizeObserver){ const ro=new ResizeObserver(fitSoon); document.querySelectorAll('.genwrap,.page').forEach(el=>ro.observe(el)); }
 let lastDpr=window.devicePixelRatio; setInterval(()=>{ if(window.devicePixelRatio!==lastDpr){ lastDpr=window.devicePixelRatio; sizeCanvas(); } },1000);
 
 let lastAcq=-1, lastRO=0, newData=false;
